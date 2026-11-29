@@ -22,6 +22,7 @@ const ChatHistorySchema = new Schema(
       required: true,
     },
     title: { type: String, default: "Untitled conversation" },
+    pinned: { type: Boolean, default: false },
     messages: { type: [ChatMessageSchema], default: [] },
   },
   { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } }

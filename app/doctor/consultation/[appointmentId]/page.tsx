@@ -32,6 +32,7 @@ export default async function DoctorConsultationPage({
   } as any).lean();
 
   if (!appointment) redirect("/doctor/appointments");
+  if (appointment.consultation_status === "completed") redirect("/doctor/appointments");
 
   // Get patient name
   const patient = await Patient.findById(appointment.patient_id as any).lean();

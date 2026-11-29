@@ -5,6 +5,7 @@ import { logAuditAction } from "@/lib/audit-logger";
 import { User, Wallet, WalletTransaction } from "@/models";
 
 const REQUIRED_APPROVALS = 2; // 2 other admins (not counting requester)
+const COMPANY_WALLET_OWNER_ID = "000000000000000000000000";
 
 export async function GET() {
   try {
@@ -17,9 +18,9 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
     }
 
-    let wallet = await Wallet.findOne({ ownerRole: "admin" }).lean();
+    let wallet = await Wallet.findOne({ ownerId: COMPANY_WALLET_OWNER_ID as any, ownerRole: "admin" }).lean();
     if (!wallet) {
-      const created = await Wallet.create({ ownerId: adminUser._id, ownerRole: "admin", balance: 0, currency: "NGN" } as any);
+      const created = await Wallet.create({ ownerId: COMPANY_WALLET_OWNER_ID, ownerRole: "admin", balance: 0, currency: "NGN" } as any);
       wallet = created.toObject();
     }
 
@@ -86,9 +87,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
     }
 
-    let wallet = await Wallet.findOne({ ownerRole: "admin" });
+    let wallet = await Wallet.findOne({ ownerId: COMPANY_WALLET_OWNER_ID as any, ownerRole: "admin" });
     if (!wallet) {
-      wallet = await Wallet.create({ ownerId: adminUser._id, ownerRole: "admin", balance: 0, currency: "NGN" } as any);
+      wallet = await Wallet.create({ ownerId: COMPANY_WALLET_OWNER_ID, ownerRole: "admin", balance: 0, currency: "NGN" } as any);
     }
 
     if (wallet.balance < amount) return NextResponse.json({ ok: false, error: "Insufficient balance" }, { status: 400 });
@@ -201,7 +202,7 @@ export async function PUT(req: Request) {
       // Enough approvals — process withdrawal atomically
       tx.status = "completed";
 
-      const wallet = await Wallet.findOne({ ownerRole: "admin" });
+      const wallet = await Wallet.findOne({ ownerId: COMPANY_WALLET_OWNER_ID as any, ownerRole: "admin" });
       if (!wallet) {
         return NextResponse.json({ ok: false, error: "Admin wallet not found. Cannot process withdrawal." }, { status: 500 });
       }

@@ -1,9 +1,11 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { User, Wallet, WalletTransaction } from "@/models";
+import { Appointment, User, Wallet, WalletTransaction } from "@/models";
+import { settlePaidConsultation } from "@/lib/consultation-settlement";
 
 export const dynamic = "force-dynamic";
+const COMPANY_WALLET_OWNER_ID = "000000000000000000000000";
 
 export async function GET() {
   try {
@@ -18,50 +20,32 @@ export async function GET() {
       return NextResponse.json({ ok: false, error: "Forbidden: Admin access required" }, { status: 403 });
     }
 
-    const adminWallet = await Wallet.findOne({ ownerRole: "admin" }).lean();
+    const adminWallet = await Wallet.findOne({ ownerId: COMPANY_WALLET_OWNER_ID as any, ownerRole: "admin" }).lean();
 
-    const [
-      consultationVolume,
-      pharmacyOrderVolume,
-      aiSuiteVolume,
-      topupVolume,
-      withdrawalVolume,
-      allTransactions,
-    ] = await Promise.all([
-      WalletTransaction.aggregate([
-        { $match: { purpose: "consultation_payment", status: "success" } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      WalletTransaction.aggregate([
-        { $match: { purpose: "pharmacy_order", status: "success" } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      WalletTransaction.aggregate([
-        { $match: { purpose: "ai_suite_payment", status: "success" } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      WalletTransaction.aggregate([
-        { $match: { purpose: "topup", status: "success" } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      WalletTransaction.aggregate([
-        { $match: { purpose: "withdrawal", status: "success" } },
-        { $group: { _id: null, total: { $sum: "$amount" } } },
-      ]),
-      WalletTransaction.find()
-        .sort({ createdAt: -1 })
-        .limit(50)
-        .lean(),
+    // Backfill ledger entries for older sessions that were marked paid/completed
+    // before appointment payments were connected to doctor and platform wallets.
+    const completedPaidAppointments = await Appointment.find({ payment_status: "paid", consultation_status: "completed" } as any)
+      .select("_id")
+      .limit(500)
+      .lean();
+    await Promise.allSettled(completedPaidAppointments.map((appointment) => settlePaidConsultation(appointment._id.toString())));
+
+    const [consultationCredits, platformCredits, topups, withdrawals, allTransactions] = await Promise.all([
+      WalletTransaction.find({ type: "consultation_fee", direction: "credit", status: "completed" } as any).lean(),
+      adminWallet ? WalletTransaction.find({ wallet_id: adminWallet._id, direction: "credit", status: "completed" } as any).lean() : [],
+      WalletTransaction.aggregate([{ $match: { type: "top_up", direction: "credit", status: "completed" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
+      WalletTransaction.aggregate([{ $match: { type: "withdrawal", direction: "debit", status: "completed" } }, { $group: { _id: null, total: { $sum: "$amount" } } }]),
+      WalletTransaction.find().sort({ created_at: -1 }).limit(50).lean(),
     ]);
 
-    const totalConsultation = consultationVolume[0]?.total || 0;
-    const totalPharmacy = pharmacyOrderVolume[0]?.total || 0;
-    const totalAISuite = aiSuiteVolume[0]?.total || 0;
-
-    // Platform commissions calculation based on spec rates (30% consultation, ~25% pharmacy margin)
-    const estimatedDoctorCommission = Math.round(totalConsultation * 0.30);
-    const estimatedPharmacyMargin = Math.round(totalPharmacy * 0.25);
-    const totalPlatformRevenue = estimatedDoctorCommission + estimatedPharmacyMargin + totalAISuite;
+    const consultationVolume = consultationCredits.reduce((sum, tx: any) => sum + Number(tx.metadata?.gross_amount || tx.amount || 0), 0);
+    const pharmacyCommissions = platformCredits.filter((tx: any) => tx.metadata?.source === "pharmacy_commission");
+    const consultationCommissions = platformCredits.filter((tx: any) => tx.metadata?.source === "consultation_commission");
+    const pharmacyOrderVolume = pharmacyCommissions.reduce((sum, tx: any) => sum + Number(tx.metadata?.gross_amount || 0), 0);
+    const estimatedDoctorCommission = consultationCommissions.reduce((sum, tx: any) => sum + Number(tx.amount || 0), 0);
+    const estimatedPharmacyMargin = pharmacyCommissions.reduce((sum, tx: any) => sum + Number(tx.amount || 0), 0);
+    const totalAISuite = 0;
+    const totalPlatformRevenue = estimatedDoctorCommission + estimatedPharmacyMargin;
 
     return NextResponse.json({
       ok: true,
@@ -70,23 +54,23 @@ export async function GET() {
         currency: adminWallet?.currency || "NGN",
         totals: {
           platformRevenue: totalPlatformRevenue,
-          consultationVolume: totalConsultation,
-          pharmacyOrderVolume: totalPharmacy,
+          consultationVolume,
+          pharmacyOrderVolume,
           aiSuiteVolume: totalAISuite,
-          topupVolume: topupVolume[0]?.total || 0,
-          withdrawalVolume: withdrawalVolume[0]?.total || 0,
+          topupVolume: topups[0]?.total || 0,
+          withdrawalVolume: withdrawals[0]?.total || 0,
           doctorCommissionEarned: estimatedDoctorCommission,
           pharmacyMarginEarned: estimatedPharmacyMargin,
         },
         transactions: allTransactions.map((tx: any) => ({
           _id: tx._id.toString(),
           type: tx.type,
-          purpose: tx.purpose,
+          purpose: (tx.metadata as any)?.source || tx.type,
           amount: tx.amount,
           reference: tx.reference,
           status: tx.status,
-          gateway: tx.gateway,
-          createdAt: tx.createdAt,
+          gateway: (tx.metadata as any)?.payment_method || "wallet",
+          createdAt: tx.created_at,
         })),
       },
     });

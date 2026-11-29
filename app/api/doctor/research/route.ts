@@ -192,6 +192,7 @@ export async function POST(req: Request) {
         response: responseText,
         conversationId: savedConversation._id.toString(),
         title,
+        pinned: Boolean(savedConversation.pinned),
         provider: "gemini",
         model: resolvedModel,
       });
@@ -212,6 +213,7 @@ export async function POST(req: Request) {
       response: responseText,
       conversationId: newChat._id.toString(),
       title,
+      pinned: false,
       provider: "gemini",
       model: resolvedModel,
     });
@@ -244,7 +246,7 @@ export async function GET() {
     }
 
     const conversations = await ChatHistory.find({ user_id: userDoc._id, role: "doctor" } as any)
-      .sort({ updated_at: -1 })
+      .sort({ pinned: -1, updated_at: -1 })
       .limit(50)
       .lean();
 
@@ -253,6 +255,7 @@ export async function GET() {
       conversations: conversations.map((c) => ({
         id: c._id.toString(),
         title: c.title,
+        pinned: Boolean((c as any).pinned),
         messages: c.messages || [],
         updatedAt: c.updated_at,
       })),
@@ -262,5 +265,41 @@ export async function GET() {
       { ok: false, error: "Failed to load chat history" },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(req: Request) {
+  try {
+    const { userId } = await auth();
+    if (!userId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    const body = await req.json();
+    if (typeof body.id !== "string" || !mongoose.Types.ObjectId.isValid(body.id) || typeof body.pinned !== "boolean") {
+      return NextResponse.json({ ok: false, error: "A valid chat id and pinned value are required." }, { status: 400 });
+    }
+    await connectDB();
+    const userDoc = await User.findOne({ clerkId: userId }).lean();
+    if (!userDoc || userDoc.role !== "doctor") return NextResponse.json({ ok: false, error: "Only doctors can manage research chats." }, { status: 403 });
+    const result = await ChatHistory.updateOne({ _id: body.id, user_id: userDoc._id, role: "doctor" } as any, { $set: { pinned: body.pinned } });
+    if (!result.matchedCount) return NextResponse.json({ ok: false, error: "Chat not found." }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ ok: false, error: "Could not update this chat." }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const { userId } = await auth();
+    if (!userId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    const id = new URL(req.url).searchParams.get("id");
+    if (!id || !mongoose.Types.ObjectId.isValid(id)) return NextResponse.json({ ok: false, error: "A valid chat id is required." }, { status: 400 });
+    await connectDB();
+    const userDoc = await User.findOne({ clerkId: userId }).lean();
+    if (!userDoc || userDoc.role !== "doctor") return NextResponse.json({ ok: false, error: "Only doctors can manage research chats." }, { status: 403 });
+    const result = await ChatHistory.deleteOne({ _id: id, user_id: userDoc._id, role: "doctor" } as any);
+    if (!result.deletedCount) return NextResponse.json({ ok: false, error: "Chat not found." }, { status: 404 });
+    return NextResponse.json({ ok: true });
+  } catch {
+    return NextResponse.json({ ok: false, error: "Could not delete this chat." }, { status: 500 });
   }
 }
