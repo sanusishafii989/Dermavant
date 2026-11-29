@@ -88,9 +88,10 @@ export async function POST() {
       const email = clerkUser.emailAddresses[0]?.emailAddress || `${clerkId}@example.com`;
       const phone = clerkUser.phoneNumbers[0]?.phoneNumber || "";
       const profilePhoto = clerkUser.imageUrl;
-      const roleFromPublic = clerkUser.publicMetadata?.role;
+      const rawPublicRole = clerkUser.publicMetadata?.role;
+      const roleFromPublic = typeof rawPublicRole === "string" ? rawPublicRole : undefined;
       const unsafeRole = clerkUser.unsafeMetadata?.role;
-      const roleFromUnsafe = unsafeRole === "patient" || unsafeRole === "doctor" || unsafeRole === "partner"
+      const roleFromUnsafe = typeof unsafeRole === "string" && (unsafeRole === "patient" || unsafeRole === "doctor" || unsafeRole === "partner")
         ? unsafeRole
         : undefined;
       const role: UserRole | undefined = isUserRole(roleFromPublic)

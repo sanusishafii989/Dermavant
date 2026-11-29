@@ -14,25 +14,25 @@ import {
 } from "@/lib/ai/gemini";
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const MAX_REQUEST_MESSAGES = 200;
 const MAX_CONTEXT_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 5000;
 type ResearchMessage = { role: "user" | "assistant"; content: string };
 type ResearchImage = { mimeType: "image/jpeg" | "image/png" | "image/webp"; data: string };
 
-const RESEARCH_SYSTEM_PROMPT = `You are a medical research assistant for licensed healthcare professionals on the Dermavant platform.
-Your role:
-- Provide evidence-based medical research summaries, clinical insights, and literature references.
-- Assist doctors with differential diagnosis reasoning, treatment protocol reviews, and drug interaction checks.
-- Reference current medical guidelines (WHO, CDC, NICE, etc.) when applicable.
-- Be precise, structured, and cite sources where possible.
-- Use professional medical terminology appropriate for a licensed physician audience.
-- When discussing off-label uses or experimental treatments, clearly flag them as such.
-- If a topic is outside your knowledge or requires real-time data (e.g., breaking drug recalls), state the limitation.
+const RESEARCH_SYSTEM_PROMPT = `You are Dermavant Research Chat, a helpful conversational assistant for healthcare professionals.
 
-Format your responses with clear headings, bullet points, and concise paragraphs. Use markdown for structure.
-Never invent citations, study titles, or URLs. When you cannot verify a reference, say so and suggest where the doctor can check.
-Do not treat this chat as a patient-specific diagnosis. Always include a brief disclaimer that the information is AI-generated and should be verified against primary sources before clinical decision-making.`;
+Conversation behavior:
+- Answer the user's latest question directly and stay on its topic. Do not substitute a related topic or repeat a generic overview when they ask a specific follow-up.
+- Use the messages in this conversation as context. Resolve references such as "that", "it", and "the previous option" from the recent turns. If the reference is genuinely unclear, ask one short clarifying question.
+- Be natural and concise by default. Use headings and lists only when they make the answer easier to follow.
+- If the user corrects you or points out an error, acknowledge it and address the correction instead of defending the previous answer.
+
+Research reliability:
+- Separate established evidence from uncertain or incomplete evidence. Say plainly when you do not know or cannot verify something.
+- Never invent citations, guidelines, study titles, quotations, URLs, dates, or statistics. Only name a source when you are confident it exists and supports the claim; do not imply that you performed a live search.
+- For current guidance or rapidly changing information you cannot verify, say that current primary sources should be checked.
+- Provide professional medical research support, not a patient-specific diagnosis or replacement for clinical judgment. Flag off-label or experimental approaches clearly.
+- For clinical recommendations, add a brief reminder to verify important details against primary sources. Do not append a long generic disclaimer to unrelated or simple answers.`;
 
 function parseImage(value: unknown): ResearchImage | null {
   if (value === undefined || value === null || value === "") return null;
@@ -94,41 +94,19 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const rawMessages = body.messages;
     const conversationId = typeof body.conversationId === "string" ? body.conversationId : null;
+    const latestContent = typeof body.message === "string"
+      ? body.message
+      : Array.isArray(body.messages) && body.messages[body.messages.length - 1]?.role === "user"
+        ? body.messages[body.messages.length - 1]?.content
+        : undefined;
 
-    if (!Array.isArray(rawMessages) || rawMessages.length === 0 || rawMessages.length > MAX_REQUEST_MESSAGES) {
-      return NextResponse.json({ ok: false, error: "The conversation history is invalid or too large." }, { status: 400 });
-    }
-
-    const latestRawMessage = rawMessages[rawMessages.length - 1] as Record<string, unknown> | null;
-    if (
-      !latestRawMessage ||
-      latestRawMessage.role !== "user" ||
-      typeof latestRawMessage.content !== "string"
-    ) {
+    if (typeof latestContent !== "string") {
       return NextResponse.json({ ok: false, error: "Your latest research message is missing or invalid." }, { status: 400 });
     }
-    if (latestRawMessage.content.length > MAX_MESSAGE_CHARS) {
+    if (latestContent.length > MAX_MESSAGE_CHARS) {
       return NextResponse.json({ ok: false, error: "Keep each research message under 5,000 characters." }, { status: 400 });
     }
-
-    // Older saved conversations may contain malformed or oversized messages.
-    // Keep only valid recent context so one legacy entry cannot block new turns.
-    const validHistory = rawMessages.slice(0, -1).flatMap((value: unknown) => {
-      if (!value || typeof value !== "object") return [];
-      const message = value as Record<string, unknown>;
-      if (
-        (message.role !== "user" && message.role !== "assistant") ||
-        typeof message.content !== "string" ||
-        message.content.length > MAX_MESSAGE_CHARS
-      ) return [];
-      return [{ role: message.role, content: message.content } as ResearchMessage];
-    });
-    const messages: ResearchMessage[] = [
-      ...validHistory.slice(-(MAX_CONTEXT_MESSAGES - 1)),
-      { role: "user", content: latestRawMessage.content },
-    ];
 
     let image: ResearchImage | null;
     try {
@@ -149,6 +127,36 @@ export async function POST(req: Request) {
       );
     }
 
+    let savedConversation: any = null;
+    if (conversationId) {
+      if (!mongoose.Types.ObjectId.isValid(conversationId)) {
+        return NextResponse.json({ ok: false, error: "This chat could not be found. Refresh chat history and try again." }, { status: 400 });
+      }
+      savedConversation = await ChatHistory.findOne({
+        _id: new mongoose.Types.ObjectId(conversationId),
+        user_id: userDoc._id,
+        role: "doctor",
+      } as any).lean();
+      if (!savedConversation) {
+        return NextResponse.json({ ok: false, error: "This chat was not found in your history." }, { status: 404 });
+      }
+    }
+
+    // Load trusted history from MongoDB. Never rely on the browser to provide
+    // or reconstruct the prior conversation context.
+    const storedHistory = (savedConversation?.messages || []).flatMap((message: any) => {
+      if (
+        (message.role !== "user" && message.role !== "assistant") ||
+        typeof message.content !== "string" ||
+        message.content.length > MAX_MESSAGE_CHARS
+      ) return [];
+      return [{ role: message.role, content: message.content } as ResearchMessage];
+    });
+    const latestUserMessage = { role: "user" as const, content: latestContent };
+    const recentHistory = storedHistory.slice(-MAX_CONTEXT_MESSAGES);
+    if (recentHistory[0]?.role === "assistant") recentHistory.shift();
+    const messages: ResearchMessage[] = [...recentHistory, latestUserMessage];
+
     const candidateModels = deduplicateModels(getGeminiModel(), FALLBACK_GEMINI_TEXT_MODELS);
     const { text: responseText, model: resolvedModel } = await generateGeminiAnswer(
       messages,
@@ -162,28 +170,28 @@ export async function POST(req: Request) {
       );
     }
 
-    const lastUserMsg = messages[messages.length - 1];
-    const title = lastUserMsg?.content?.slice(0, 50) || "Research conversation";
+    const title = (savedConversation?.title || latestContent.slice(0, 60) || "Research conversation").trim();
 
-    if (conversationId && mongoose.Types.ObjectId.isValid(conversationId)) {
+    if (savedConversation) {
       await ChatHistory.updateOne(
-        { _id: new mongoose.Types.ObjectId(conversationId), user_id: userDoc._id } as any,
+        { _id: savedConversation._id, user_id: userDoc._id, role: "doctor" } as any,
         {
           $push: {
             messages: {
               $each: [
-                { role: "user", content: lastUserMsg.content },
+                { role: "user", content: latestContent },
                 { role: "assistant", content: responseText },
               ],
             },
           },
         }
-      ).catch(() => {});
+      );
 
       return NextResponse.json({
         ok: true,
         response: responseText,
-        conversationId,
+        conversationId: savedConversation._id.toString(),
+        title,
         provider: "gemini",
         model: resolvedModel,
       });
@@ -194,15 +202,16 @@ export async function POST(req: Request) {
       role: "doctor",
       title,
       messages: [
-        { role: "user", content: lastUserMsg.content },
+        { role: "user", content: latestContent },
         { role: "assistant", content: responseText },
       ],
-    } as any).catch(() => null);
+    } as any);
 
     return NextResponse.json({
       ok: true,
       response: responseText,
-      conversationId: newChat?._id?.toString?.() || newChat?._id,
+      conversationId: newChat._id.toString(),
+      title,
       provider: "gemini",
       model: resolvedModel,
     });
@@ -236,7 +245,7 @@ export async function GET() {
 
     const conversations = await ChatHistory.find({ user_id: userDoc._id, role: "doctor" } as any)
       .sort({ updated_at: -1 })
-      .limit(20)
+      .limit(50)
       .lean();
 
     return NextResponse.json({

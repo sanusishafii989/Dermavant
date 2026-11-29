@@ -15,6 +15,7 @@ import {
   ImagePlus,
   Loader2,
   X,
+  MessageSquarePlus,
 } from "lucide-react";
 import { useVoiceChat } from "@/lib/hooks/useVoiceChat";
 import { formatDurationMmSs, mergeTranscriptText } from "@/lib/ai/voiceUtils";
@@ -22,6 +23,13 @@ import { formatDurationMmSs, mergeTranscriptText } from "@/lib/ai/voiceUtils";
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+interface SavedConversation {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  updatedAt?: string;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -32,7 +40,6 @@ const SUGGESTED_PROMPTS = [
 ];
 
 const RESEARCH_RETRY_DELAYS = [500, 1000];
-const RESEARCH_CONTEXT_MESSAGES = 20;
 const MAX_RESEARCH_MESSAGE_CHARS = 5000;
 
 async function postResearchMessage(payload: object) {
@@ -65,6 +72,8 @@ export function ResearchChat() {
   const [error, setError] = useState("");
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<SavedConversation[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const preVoiceTextRef = useRef("");
@@ -99,21 +108,32 @@ export function ResearchChat() {
       try {
         const res = await fetch("/api/doctor/research");
         const data = await res.json();
-        if (data.ok && data.conversations?.length > 0) {
-          const latest = data.conversations[0];
+        if (data.ok) {
+          const saved: SavedConversation[] = (Array.isArray(data.conversations) ? data.conversations : []).flatMap((conversation: any) => {
+            if (!conversation || typeof conversation.id !== "string") return [];
+            const history: ChatMessage[] = Array.isArray(conversation.messages)
+              ? conversation.messages.flatMap((message: any) => {
+                if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") return [];
+                return [{ role: message.role as ChatMessage["role"], content: message.content }];
+              })
+              : [];
+            return [{
+              id: conversation.id,
+              title: typeof conversation.title === "string" ? conversation.title : "Research conversation",
+              messages: history,
+              updatedAt: conversation.updatedAt,
+            }];
+          });
+          setConversations(saved);
+          if (saved.length === 0) return;
+          const latest = saved[0];
           setConversationId(latest.id);
-          const history = Array.isArray(latest.messages) ? latest.messages : [];
-          setMessages(history.flatMap((message: any) => {
-            if (
-              !message ||
-              !["user", "assistant"].includes(message.role) ||
-              typeof message.content !== "string"
-            ) return [];
-            return [{ role: message.role as ChatMessage["role"], content: message.content }];
-          }));
+          setMessages(latest.messages);
         }
       } catch {
         // silent — start fresh
+      } finally {
+        setHistoryLoading(false);
       }
     };
     void loadHistory();
@@ -128,19 +148,13 @@ export function ResearchChat() {
   const sendMessage = async (text?: string, image?: string) => {
     const content = (text || input).trim();
     if ((!content && !image) || loading) return;
+    if (content.length > MAX_RESEARCH_MESSAGE_CHARS) {
+      setError("Keep each research message under 5,000 characters.");
+      return;
+    }
 
     const userMsg: ChatMessage = { role: "user", content: content || "Please analyze this image." };
     const newMessages: ChatMessage[] = [...messages, userMsg];
-    const validHistory = newMessages.slice(0, -1).filter(
-      (message) =>
-        (message.role === "user" || message.role === "assistant") &&
-        typeof message.content === "string" &&
-        message.content.length <= MAX_RESEARCH_MESSAGE_CHARS
-    );
-    const requestMessages = [
-      ...validHistory.slice(-(RESEARCH_CONTEXT_MESSAGES - 1)),
-      userMsg,
-    ];
     setMessages(newMessages);
     setInput("");
     setSelectedImage(null);
@@ -150,15 +164,24 @@ export function ResearchChat() {
 
     try {
       const { data } = await postResearchMessage({
-        messages: requestMessages.map((msg) => ({ role: msg.role, content: msg.content })),
+        message: userMsg.content,
         image: image || undefined,
         conversationId: conversationId || undefined,
       });
 
       if (data.ok) {
         const responseText = data.response;
-        if (data.conversationId) setConversationId(data.conversationId);
-        setMessages([...newMessages, { role: "assistant", content: responseText }]);
+        const savedId = typeof data.conversationId === "string" ? data.conversationId : conversationId;
+        const savedTitle = typeof data.title === "string" ? data.title : userMsg.content.slice(0, 60);
+        const completedMessages = [...newMessages, { role: "assistant" as const, content: responseText }];
+        if (savedId) {
+          setConversationId(savedId);
+          setConversations((current) => {
+            const updated = current.filter((item) => item.id !== savedId);
+            return [{ id: savedId, title: savedTitle, messages: completedMessages, updatedAt: new Date().toISOString() }, ...updated];
+          });
+        }
+        setMessages(completedMessages);
         if (ttsEnabled) speak(responseText);
       } else {
         const errMsg = typeof data.error === "string" ? data.error : "Failed to get response";
@@ -169,6 +192,27 @@ export function ResearchChat() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const startNewConversation = () => {
+    if (loading) return;
+    setConversationId(null);
+    setMessages([]);
+    setInput("");
+    setSelectedImage(null);
+    setError("");
+    clearVoiceError();
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const openConversation = (conversation: SavedConversation) => {
+    if (loading) return;
+    setConversationId(conversation.id);
+    setMessages(conversation.messages);
+    setInput("");
+    setSelectedImage(null);
+    setError("");
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -244,6 +288,42 @@ export function ResearchChat() {
         onChange={handleImageUpload}
         className="hidden"
       />
+
+      <Card className="shrink-0 p-3">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-primary">Chat history</h3>
+            <p className="text-xs text-secondary">Separate saved conversations</p>
+          </div>
+          <Button size="sm" onClick={startNewConversation} disabled={loading}>
+            <MessageSquarePlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            New chat
+          </Button>
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {historyLoading ? (
+            <span className="px-1 py-2 text-xs text-secondary">Loading saved chats…</span>
+          ) : conversations.length === 0 ? (
+            <span className="px-1 py-2 text-xs text-secondary">Your saved conversations will appear here.</span>
+          ) : conversations.map((conversation) => (
+            <button
+              key={conversation.id}
+              type="button"
+              onClick={() => openConversation(conversation)}
+              disabled={loading}
+              aria-current={conversation.id === conversationId ? "true" : undefined}
+              title={conversation.title}
+              className={`max-w-64 shrink-0 truncate rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                conversation.id === conversationId
+                  ? "border-accent-cyan bg-accent-cyan/10 text-primary"
+                  : "border-border bg-surface-elevated text-secondary hover:border-accent-cyan/50 hover:text-primary"
+              }`}
+            >
+              {conversation.title}
+            </button>
+          ))}
+        </div>
+      </Card>
 
       <Card className="flex-1 overflow-hidden p-0">
         <div ref={scrollRef} className="h-full overflow-y-auto p-6">
