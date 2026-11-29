@@ -8,10 +8,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Avatar } from "@/components/ui/Avatar";
 import { Modal } from "@/components/ui/Modal";
 import {
-  PatientConsultationRoomModal,
-  type TelemedicineAppointment,
-} from "./PatientConsultationRoomModal";
-import {
   Calendar,
   Clock,
   Video,
@@ -20,9 +16,6 @@ import {
   Stethoscope,
   RefreshCw,
   Plus,
-  CheckCircle,
-  XCircle,
-  AlertCircle,
   FileText,
   Building,
 } from "lucide-react";
@@ -45,7 +38,6 @@ export function PatientConsultationClient() {
   const [appointments, setAppointments] = useState<ConsultationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [activeRoomAppt, setActiveRoomAppt] = useState<TelemedicineAppointment | null>(null);
 
   // Cancellation state
   const [cancellingAppt, setCancellingAppt] = useState<ConsultationItem | null>(null);
@@ -259,12 +251,15 @@ export function PatientConsultationClient() {
               <div className="flex items-center gap-2 pt-2 border-t border-border">
                 {apt.consultation_status === "scheduled" && (
                   <>
-                    <Button
-                      className="flex-1 bg-[var(--accent-primary)] text-white font-semibold hover:bg-[var(--accent-primary-hover)] text-xs py-2"
-                      onClick={() => setActiveRoomAppt(apt as TelemedicineAppointment)}
-                    >
-                      <Video className="mr-1.5 h-3.5 w-3.5" /> Join Consultation
-                    </Button>
+                    {apt.payment_status === "paid" ? (
+                      <Button asChild className="flex-1 bg-[var(--accent-primary)] py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)]">
+                        <Link href={`/patient/consultation/${apt._id}`}>
+                          <Video className="mr-1.5 h-3.5 w-3.5" /> Join Consultation
+                        </Link>
+                      </Button>
+                    ) : (
+                      <p className="flex-1 text-center text-xs text-secondary">Complete payment to join.</p>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -296,13 +291,6 @@ export function PatientConsultationClient() {
           ))}
         </div>
       )}
-
-      {/* Telemedicine Room Modal */}
-      <PatientConsultationRoomModal
-        appointment={activeRoomAppt}
-        open={!!activeRoomAppt}
-        onClose={() => setActiveRoomAppt(null)}
-      />
 
       {/* Cancellation Confirmation Modal */}
       <Modal

@@ -15,6 +15,7 @@ export { ContactMessage } from "./ContactMessage";
 export { AuditLog } from "./AuditLog";
 export { SupportTicket } from "./SupportTicket";
 export { ChatHistory } from "./ChatHistory";
+export { ConsultationRoom } from "./ConsultationRoom";
 export { KYCApplication } from "./KYCApplication";
 
 

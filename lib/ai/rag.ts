@@ -1,13 +1,4 @@
 import knowledgeBase from "@/knowledge_base-1.json";
-import {
-  FALLBACK_GEMINI_EMBEDDING_MODELS,
-  deduplicateModels,
-  getGeminiApiKey,
-  getGeminiClient,
-  getGeminiEmbeddingModel,
-  runWithGeminiModelFallback,
-} from "@/lib/ai/gemini";
-
 export type KnowledgeChunk = {
   id: string;
   condition: string;
@@ -15,11 +6,6 @@ export type KnowledgeChunk = {
   text: string;
   embedding?: number[];
 };
-
-const EMBED_BATCH_SIZE = 50;
-let cachedChunks: KnowledgeChunk[] | null = null;
-let embeddingInitPromise: Promise<void> | null = null;
-let resolvedEmbeddingModel: string | null = null;
 
 export function normalizeKnowledgeBase(raw: unknown): KnowledgeChunk[] {
   if (Array.isArray(raw)) {
@@ -100,96 +86,9 @@ export function getKeywordFallbackContext(symptoms: string, topK = 3, sourceChun
     .join("\n");
 }
 
-async function ensureEmbeddingsInitialized(): Promise<KnowledgeChunk[]> {
-  if (!cachedChunks) {
-    cachedChunks = normalizeKnowledgeBase(knowledgeBase);
-  }
-  if (cachedChunks.some((chunk) => Array.isArray(chunk.embedding))) {
-    return cachedChunks;
-  }
-
-  if (!embeddingInitPromise) {
-    embeddingInitPromise = (async () => {
-      const ai = getGeminiClient();
-      const candidateModels = deduplicateModels(
-        resolvedEmbeddingModel || getGeminiEmbeddingModel(),
-        FALLBACK_GEMINI_EMBEDDING_MODELS
-      );
-      const chunks = cachedChunks!;
-
-      for (let start = 0; start < chunks.length; start += EMBED_BATCH_SIZE) {
-        const batch = chunks.slice(start, start + EMBED_BATCH_SIZE);
-        const contents = batch.map((c) => `${c.condition} (${c.category}): ${c.text}`);
-        try {
-          const { result: response, model } = await runWithGeminiModelFallback(
-            candidateModels,
-            (modelName) => ai.models.embedContent({ model: modelName, contents })
-          );
-          resolvedEmbeddingModel = model;
-          const embeddings = response.embeddings ?? [];
-          batch.forEach((chunk, index) => {
-            const values = embeddings[index]?.values;
-            if (Array.isArray(values) && values.length > 0) {
-              chunk.embedding = values;
-            }
-          });
-        } catch (err) {
-          console.error(`[RAG] Batch embedding failed at offset ${start}:`, err);
-          break;
-        }
-      }
-    })();
-  }
-
-  await embeddingInitPromise;
-  return cachedChunks;
-}
-
 export async function getRelevantKnowledgeContext(symptoms: string, topK = 3): Promise<string> {
-  if (!getGeminiApiKey()) {
-    return getKeywordFallbackContext(symptoms, topK);
-  }
-
-  try {
-    const chunks = await ensureEmbeddingsInitialized();
-    const embeddedChunks = chunks.filter(
-      (chunk): chunk is KnowledgeChunk & { embedding: number[] } => Array.isArray(chunk.embedding)
-    );
-    if (embeddedChunks.length === 0) {
-      return getKeywordFallbackContext(symptoms, topK, chunks);
-    }
-
-    const ai = getGeminiClient();
-    const candidateModels = deduplicateModels(
-      resolvedEmbeddingModel || getGeminiEmbeddingModel(),
-      FALLBACK_GEMINI_EMBEDDING_MODELS
-    );
-    const { result: queryRes } = await runWithGeminiModelFallback(candidateModels, (modelName) =>
-      ai.models.embedContent({
-        model: modelName,
-        contents: symptoms,
-      })
-    );
-    const queryVector = queryRes.embeddings?.[0]?.values;
-    if (!Array.isArray(queryVector) || queryVector.length === 0) {
-      return getKeywordFallbackContext(symptoms, topK, chunks);
-    }
-
-    const scored = embeddedChunks.map((chunk) => ({
-      chunk,
-      score: cosineSimilarity(queryVector, chunk.embedding),
-    }));
-    scored.sort((a, b) => b.score - a.score);
-    const selected = scored.slice(0, topK);
-    if (selected.length === 0) {
-      return getKeywordFallbackContext(symptoms, topK, chunks);
-    }
-
-    return selected
-      .map(({ chunk }) => `- **[${chunk.condition} — ${chunk.category}]**: ${chunk.text}`)
-      .join("\n");
-  } catch (error) {
-    console.error("[RAG] Error during vector retrieval, falling back to keyword search:", error);
-    return getKeywordFallbackContext(symptoms, topK);
-  }
+  // Embedding the full reference set at runtime delayed the first consultation
+  // and embedding each prompt added another Gemini round trip. The bundled
+  // reference set is small enough to retrieve locally with no external call.
+  return getKeywordFallbackContext(symptoms, topK);
 }
