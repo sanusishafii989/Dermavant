@@ -14,10 +14,11 @@ export default async function PostLoginRedirect() {
   }
 
   const requestedRole = user.unsafeMetadata?.role;
-  const requestedSelfSignupRole = SELF_SIGNUP_ROLES.includes(requestedRole as UserRole)
-    ? (requestedRole as UserRole)
+  const requestedSelfSignupRole = typeof requestedRole === "string" && SELF_SIGNUP_ROLES.includes(requestedRole as UserRole)
+    ? requestedRole as UserRole
     : undefined;
-  const publicRole = user.publicMetadata?.role;
+  const rawPublicRole = user.publicMetadata?.role;
+  const publicRole = typeof rawPublicRole === "string" ? rawPublicRole : undefined;
 
   // A newly-created user's webhook can arrive before signup's selected role is
   // copied into publicMetadata. If that happened, the webhook's old patient
