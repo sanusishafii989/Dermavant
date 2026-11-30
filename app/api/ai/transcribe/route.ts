@@ -13,6 +13,8 @@ import {
 } from "@/lib/ai/gemini";
 import { normalizeAudioMimeType } from "@/lib/ai/voiceUtils";
 
+export const maxDuration = 60;
+
 const MAX_AUDIO_BYTES = 6 * 1024 * 1024;
 
 function parseAudioPayload(rawAudio: unknown, rawMimeType?: unknown): { mimeType: string; data: string } {

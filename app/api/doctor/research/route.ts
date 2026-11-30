@@ -13,6 +13,8 @@ import {
   runWithGeminiModelFallback,
 } from "@/lib/ai/gemini";
 
+export const maxDuration = 60;
+
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_CONTEXT_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 5000;

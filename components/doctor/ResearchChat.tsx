@@ -42,30 +42,21 @@ const SUGGESTED_PROMPTS = [
   "Evidence-based treatments for melasma in darker skin types",
 ];
 
-const RESEARCH_RETRY_DELAYS = [500, 1000];
 const MAX_RESEARCH_MESSAGE_CHARS = 5000;
 
 async function postResearchMessage(payload: object) {
-  for (let attempt = 0; attempt <= RESEARCH_RETRY_DELAYS.length; attempt += 1) {
-    const response = await fetch("/api/doctor/research", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    let data: any = {};
-    try {
-      data = await response.json();
-    } catch {
-      data = { ok: false, error: "Invalid response from research service." };
-    }
-    const shouldRetry =
-      (response.status === 502 || response.status === 503) &&
-      data.retryable !== false &&
-      attempt < RESEARCH_RETRY_DELAYS.length;
-    if (!shouldRetry) return { response, data };
-    await new Promise((resolve) => setTimeout(resolve, RESEARCH_RETRY_DELAYS[attempt]));
+  const response = await fetch("/api/doctor/research", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  let data: any = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = { ok: false, error: "Invalid response from research service." };
   }
-  throw new Error("Research service did not respond");
+  return { response, data };
 }
 
 export function ResearchChat() {
@@ -405,7 +396,7 @@ export function ResearchChat() {
                   <div className="rounded-2xl border border-border bg-surface-elevated px-4 py-3">
                     <div className="flex items-center gap-2 text-xs text-secondary">
                       <Loader2 className="h-4 w-4 animate-spin text-accent-cyan" aria-hidden="true" />
-                      <span>Preparing clinical brief…</span>
+                      <span>Gemini is preparing your answer…</span>
                     </div>
                   </div>
                 </div>
