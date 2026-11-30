@@ -187,13 +187,33 @@ export async function POST(req: Request) {
       );
     }
 
-    // Validate date is in the future
-    const appointmentDate = new Date(date);
-    if (isNaN(appointmentDate.getTime())) {
+    // The date input supplies a calendar date without a timezone. Interpret it
+    // in Nigeria time (UTC+1), then compare the selected date and time together.
+    if (
+      typeof date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      typeof time !== "string" ||
+      !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+    ) {
       return NextResponse.json({ ok: false, error: "Invalid date format" }, { status: 400 });
     }
+
+    const [year, month, day] = date.split("-").map(Number);
+    const calendarDate = new Date(Date.UTC(year, month - 1, day));
+    if (
+      calendarDate.getUTCFullYear() !== year ||
+      calendarDate.getUTCMonth() !== month - 1 ||
+      calendarDate.getUTCDate() !== day
+    ) {
+      return NextResponse.json({ ok: false, error: "Invalid appointment date or time" }, { status: 400 });
+    }
+
+    const appointmentDate = new Date(`${date}T${time}:00+01:00`);
     if (appointmentDate <= new Date()) {
-      return NextResponse.json({ ok: false, error: "Appointment date must be in the future" }, { status: 400 });
+      return NextResponse.json(
+        { ok: false, error: "Appointment date and time must be in the future" },
+        { status: 400 }
+      );
     }
 
     await connectDB();

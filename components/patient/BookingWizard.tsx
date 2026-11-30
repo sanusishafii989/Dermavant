@@ -24,13 +24,32 @@ type DoctorSummary = {
   } | null;
 };
 
+function getLagosDateTime(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Lagos",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value || "00";
+  const dateValue = new Date(Date.UTC(Number(value("year")), Number(value("month")) - 1, Number(value("day"))));
+  const nextHour = Math.floor((Number(value("hour")) * 60 + Number(value("minute"))) / 60) + 1;
+  const timeHour = nextHour >= 24 ? 9 : nextHour;
+  if (nextHour >= 24) dateValue.setUTCDate(dateValue.getUTCDate() + 1);
+  const date = `${dateValue.getUTCFullYear()}-${String(dateValue.getUTCMonth() + 1).padStart(2, "0")}-${String(dateValue.getUTCDate()).padStart(2, "0")}`;
+  return { date, time: `${String(timeHour).padStart(2, "0")}:00` };
+}
+
 export function BookingWizard({ patientName }: { patientName: string }) {
   const [specialization, setSpecialization] = useState("all");
   const [specializations, setSpecializations] = useState<string[]>([]);
   const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>("");
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split("T")[0]);
-  const [selectedTime, setSelectedTime] = useState("09:00");
+  const [selectedDate, setSelectedDate] = useState(() => getLagosDateTime().date);
+  const [selectedTime, setSelectedTime] = useState(() => getLagosDateTime().time);
   const [consultationType, setConsultationType] = useState<"video" | "voice" | "chat">("video");
   const [walletBalance, setWalletBalance] = useState(0);
   const [payWithWallet, setPayWithWallet] = useState(false);
@@ -252,6 +271,7 @@ export function BookingWizard({ patientName }: { patientName: string }) {
             <Input
               type="date"
               value={selectedDate}
+              min={getLagosDateTime().date}
               onChange={(event) => setSelectedDate(event.target.value)}
             />
 
