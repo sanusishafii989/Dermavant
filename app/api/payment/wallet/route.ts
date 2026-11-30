@@ -100,47 +100,6 @@ export async function POST(req: Request) {
         metadata: { appointment_id: appointment._id.toString(), payment_method: "wallet" },
       } as any);
 
-      // Credit doctor wallet atomically
-      const doctorEarnings = Math.round(amount * (100 - COMMISSION.DOCTOR_RATE) / 100);
-      let doctorWallet = await Wallet.findOne({ ownerId: doctor?.user_id as any });
-      if (!doctorWallet) {
-        doctorWallet = await Wallet.create({
-          ownerId: doctor?.user_id,
-          ownerRole: "doctor",
-          balance: 0,
-          currency: "NGN",
-        } as any);
-      }
-      await Wallet.updateOne(
-        { _id: doctorWallet._id as any },
-        { $inc: { balance: doctorEarnings } }
-      );
-
-      try {
-        await WalletTransaction.create({
-        wallet_id: doctorWallet._id,
-        patient_id: patient._id,
-        type: "consultation_fee",
-        amount: doctorEarnings,
-        direction: "credit",
-        currency: "NGN",
-        status: "completed",
-        reference: `DOC-EARN-${appointment._id}-${Date.now()}`,
-        description: `Consultation earnings — ${userDoc.fullName}`,
-        metadata: {
-          appointment_id: appointment._id.toString(),
-          gross_amount: amount,
-          commission_rate: COMMISSION.DOCTOR_RATE,
-          commission_amount: amount - doctorEarnings,
-        },
-      } as any);
-      } catch (err) {
-        console.error(
-          `[WALLET PAYMENT] CRITICAL: Doctor wallet credited ₦${doctorEarnings} but ledger creation FAILED for appointment ${appointment._id}:`,
-          err
-        );
-      }
-
       return NextResponse.json({
         ok: true,
         message: "Payment successful from wallet",

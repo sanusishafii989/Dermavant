@@ -3,6 +3,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { Appointment, Doctor, Patient, User } from "@/models";
+import { settlePaidConsultation } from "@/lib/consultation-settlement";
 
 const VALID_CONSULTATION_STATUSES = ["scheduled", "completed", "cancelled", "no_show"] as const;
 type ConsultationStatus = (typeof VALID_CONSULTATION_STATUSES)[number];
@@ -134,6 +135,10 @@ export async function PUT(req: Request) {
       ? { $or: [{ _id: appointmentId }, { appointment_id: appointmentId }] }
       : { appointment_id: appointmentId };
 
+    if (userDoc.role === "patient" && consultation_status !== "cancelled") {
+      return NextResponse.json({ ok: false, error: "Patients can only cancel their own appointments." }, { status: 403 });
+    }
+
     if (userDoc.role === "doctor") {
       const doctor = await Doctor.findOne({ user_id: userDoc._id as any }).lean();
       if (!doctor) {
@@ -148,6 +153,14 @@ export async function PUT(req: Request) {
       query.patient_id = patient._id as any;
     }
 
+    const existingAppointment = await Appointment.findOne(query).lean();
+    if (!existingAppointment) {
+      return NextResponse.json({ ok: false, error: "Appointment not found" }, { status: 404 });
+    }
+    if (consultation_status === "completed" && existingAppointment.payment_status !== "paid") {
+      return NextResponse.json({ ok: false, error: "A consultation must be paid before it can be completed." }, { status: 400 });
+    }
+
     const appointment = await Appointment.findOneAndUpdate(
       query,
       { $set: { consultation_status } },
@@ -156,6 +169,10 @@ export async function PUT(req: Request) {
 
     if (!appointment) {
       return NextResponse.json({ ok: false, error: "Appointment not found" }, { status: 404 });
+    }
+
+    if (consultation_status === "completed") {
+      await settlePaidConsultation(appointment._id.toString());
     }
 
     return NextResponse.json({ ok: true, appointment });

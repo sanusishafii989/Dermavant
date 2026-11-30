@@ -18,6 +18,8 @@ import {
 } from "@/lib/ai/guardrails";
 import { getRelevantKnowledgeContext } from "@/lib/ai/rag";
 
+export const maxDuration = 60;
+
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_SYMPTOM_LENGTH = 2000;
 

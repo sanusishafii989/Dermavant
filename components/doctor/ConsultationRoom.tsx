@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Video, Phone, MessageSquare, Mic, MicOff, VideoOff, PhoneOff, Send, Loader2 } from "lucide-react";
+import { Video, Phone, MessageSquare, Mic, MicOff, VideoOff, PhoneOff, Send, Loader2, Pill, Plus, CheckCircle2 } from "lucide-react";
 
 type Role = "doctor" | "patient";
 type SignalType = "offer" | "answer" | "ice" | "hangup";
@@ -41,6 +41,13 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
   const [messages, setMessages] = useState<RoomMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [prescriptionOpen, setPrescriptionOpen] = useState(false);
+  const [prescriptionSaving, setPrescriptionSaving] = useState(false);
+  const [prescriptionSaved, setPrescriptionSaved] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [diagnosis, setDiagnosis] = useState("");
+  const [clinicalNotes, setClinicalNotes] = useState("");
+  const [prescriptions, setPrescriptions] = useState([{ medication_name: "", dosage: "", frequency: "", duration: "", instructions: "" }]);
   const [micOn, setMicOn] = useState(true);
   const [videoOn, setVideoOn] = useState(type === "video");
   const [callState, setCallState] = useState<CallState>("idle");
@@ -311,6 +318,52 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
     }
   };
 
+  const updatePrescription = (index: number, key: string, value: string) => {
+    setPrescriptions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item));
+  };
+
+  const dictateNotes = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) { setRoomError("Speech-to-text is not available in this browser. You can type the note instead."); return; }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-NG";
+    recognition.interimResults = false;
+    recognition.onresult = (event: any) => setClinicalNotes((current) => `${current}${current ? " " : ""}${event.results[0][0].transcript}`);
+    recognition.onerror = () => setRoomError("Voice dictation stopped. Please try again or type the note.");
+    recognition.start();
+  };
+
+  const savePrescription = async () => {
+    setPrescriptionSaving(true);
+    setRoomError("");
+    try {
+      const response = await fetch(`/api/appointments/${appointmentId}/prescription`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ diagnosis: diagnosis.split(",").map((value) => value.trim()).filter(Boolean), notes: clinicalNotes, prescriptions }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Prescription could not be saved.");
+      setPrescriptionSaved(true);
+      setPrescriptionOpen(false);
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Prescription could not be saved.");
+    } finally { setPrescriptionSaving(false); }
+  };
+
+  const completeConsultation = async () => {
+    setClosing(true);
+    setRoomError("");
+    try {
+      const response = await fetch("/api/appointments", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appointmentId, consultation_status: "completed" }) });
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Could not complete this consultation.");
+      window.location.assign("/doctor/appointments");
+    } catch (error) {
+      setRoomError(error instanceof Error ? error.message : "Could not complete this consultation.");
+      setClosing(false);
+    }
+  };
+
   const formatDuration = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   const otherParty = role === "doctor" ? patientName : doctorName;
   const statusLabel: Record<CallState, string> = {
@@ -343,6 +396,26 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
       </Card>
 
       {roomError ? <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{roomError}</div> : null}
+
+      {role === "doctor" ? <Card className="shrink-0 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><p className="font-medium text-[var(--text-primary)]">Visit notes & prescription</p><p className="text-xs text-secondary">Saved to the patient’s medical history.</p></div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setPrescriptionOpen((open) => !open)}><Pill className="mr-1.5 h-4 w-4" />{prescriptionSaved ? "Update notes" : "Add prescription"}</Button>
+            <Button size="sm" onClick={() => void completeConsultation()} disabled={closing}><CheckCircle2 className="mr-1.5 h-4 w-4" />{closing ? "Closing…" : "Complete session"}</Button>
+          </div>
+        </div>
+        {prescriptionSaved ? <p className="mt-2 text-xs text-emerald-400">Prescription or clinical note saved for {patientName}.</p> : null}
+        {prescriptionOpen ? <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
+          <label className="block text-xs text-secondary">Diagnosis, separated by commas<input value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)]" placeholder="e.g. Acne vulgaris" /></label>
+          {prescriptions.map((item, index) => <div key={index} className="grid gap-2 sm:grid-cols-2">
+            {([["medication_name", "Medicine name"], ["dosage", "Dose"], ["frequency", "Frequency"], ["duration", "Duration"], ["instructions", "Instructions"]] as const).map(([key, label]) => <label key={key} className="block text-xs text-secondary">{label}<input value={item[key]} onChange={(event) => updatePrescription(index, key, event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)]" placeholder={label} /></label>)}
+          </div>)}
+          <button type="button" onClick={() => setPrescriptions((items) => [...items, { medication_name: "", dosage: "", frequency: "", duration: "", instructions: "" }])} className="inline-flex items-center gap-1 text-xs text-[var(--accent-cyan)]"><Plus className="h-3.5 w-3.5" />Add another medicine</button>
+          <label className="block text-xs text-secondary">Clinical note<textarea rows={3} value={clinicalNotes} onChange={(event) => setClinicalNotes(event.target.value)} className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-input)] px-3 py-2 text-sm text-[var(--text-primary)]" placeholder="Consultation summary and patient instructions" /></label>
+          <div className="flex flex-wrap justify-between gap-2"><button type="button" onClick={dictateNotes} className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-3 py-2 text-xs text-secondary"><Mic className="h-3.5 w-3.5" />Dictate note</button><Button size="sm" onClick={() => void savePrescription()} disabled={prescriptionSaving}>{prescriptionSaving ? "Saving…" : "Save to patient record"}</Button></div>
+        </div> : null}
+      </Card> : null}
 
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Card className="flex min-h-0 flex-col overflow-hidden p-0">

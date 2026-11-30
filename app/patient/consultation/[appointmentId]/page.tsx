@@ -32,6 +32,7 @@ export default async function PatientConsultationRoomPage({
   } as any).lean();
 
   if (!appointment) redirect("/patient/consultation");
+  if (appointment.consultation_status === "completed") redirect("/patient/dashboard/medical-history");
 
   const doctor = await Doctor.findById(appointment.doctor_id as any).lean();
   const doctorUser = doctor ? await User.findById(doctor.user_id as any).lean() : null;

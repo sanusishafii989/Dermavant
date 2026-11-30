@@ -16,6 +16,8 @@ import {
   Loader2,
   X,
   MessageSquarePlus,
+  Pin,
+  Trash2,
 } from "lucide-react";
 import { useVoiceChat } from "@/lib/hooks/useVoiceChat";
 import { formatDurationMmSs, mergeTranscriptText } from "@/lib/ai/voiceUtils";
@@ -30,6 +32,7 @@ interface SavedConversation {
   title: string;
   messages: ChatMessage[];
   updatedAt?: string;
+  pinned?: boolean;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -39,30 +42,21 @@ const SUGGESTED_PROMPTS = [
   "Evidence-based treatments for melasma in darker skin types",
 ];
 
-const RESEARCH_RETRY_DELAYS = [500, 1000];
 const MAX_RESEARCH_MESSAGE_CHARS = 5000;
 
 async function postResearchMessage(payload: object) {
-  for (let attempt = 0; attempt <= RESEARCH_RETRY_DELAYS.length; attempt += 1) {
-    const response = await fetch("/api/doctor/research", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    let data: any = {};
-    try {
-      data = await response.json();
-    } catch {
-      data = { ok: false, error: "Invalid response from research service." };
-    }
-    const shouldRetry =
-      (response.status === 502 || response.status === 503) &&
-      data.retryable !== false &&
-      attempt < RESEARCH_RETRY_DELAYS.length;
-    if (!shouldRetry) return { response, data };
-    await new Promise((resolve) => setTimeout(resolve, RESEARCH_RETRY_DELAYS[attempt]));
+  const response = await fetch("/api/doctor/research", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  let data: any = {};
+  try {
+    data = await response.json();
+  } catch {
+    data = { ok: false, error: "Invalid response from research service." };
   }
-  throw new Error("Research service did not respond");
+  return { response, data };
 }
 
 export function ResearchChat() {
@@ -122,6 +116,7 @@ export function ResearchChat() {
               title: typeof conversation.title === "string" ? conversation.title : "Research conversation",
               messages: history,
               updatedAt: conversation.updatedAt,
+              pinned: Boolean(conversation.pinned),
             }];
           });
           setConversations(saved);
@@ -215,6 +210,25 @@ export function ResearchChat() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const togglePinned = async (conversation: SavedConversation) => {
+    const pinned = !conversation.pinned;
+    const response = await fetch("/api/doctor/research", {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: conversation.id, pinned }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok) { setError(data.error || "Could not update this chat."); return; }
+    setConversations((items) => items.map((item) => item.id === conversation.id ? { ...item, pinned } : item).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))));
+  };
+
+  const deleteConversation = async (conversation: SavedConversation) => {
+    const response = await fetch(`/api/doctor/research?id=${encodeURIComponent(conversation.id)}`, { method: "DELETE" });
+    const data = await response.json();
+    if (!response.ok || !data.ok) { setError(data.error || "Could not delete this chat."); return; }
+    setConversations((items) => items.filter((item) => item.id !== conversation.id));
+    if (conversationId === conversation.id) startNewConversation();
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -306,21 +320,14 @@ export function ResearchChat() {
           ) : conversations.length === 0 ? (
             <span className="px-1 py-2 text-xs text-secondary">Your saved conversations will appear here.</span>
           ) : conversations.map((conversation) => (
-            <button
-              key={conversation.id}
-              type="button"
-              onClick={() => openConversation(conversation)}
-              disabled={loading}
-              aria-current={conversation.id === conversationId ? "true" : undefined}
-              title={conversation.title}
-              className={`max-w-64 shrink-0 truncate rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
-                conversation.id === conversationId
-                  ? "border-accent-cyan bg-accent-cyan/10 text-primary"
-                  : "border-border bg-surface-elevated text-secondary hover:border-accent-cyan/50 hover:text-primary"
-              }`}
-            >
-              {conversation.title}
-            </button>
+            <div key={conversation.id} className={`flex max-w-72 shrink-0 items-center gap-1 rounded-xl border px-2 py-1 ${conversation.id === conversationId ? "border-accent-cyan bg-accent-cyan/10" : "border-border bg-surface-elevated"}`}>
+              <button type="button" onClick={() => openConversation(conversation)} disabled={loading} aria-current={conversation.id === conversationId ? "true" : undefined} title={conversation.title} className="flex min-w-0 items-center gap-1.5 py-1 text-left text-xs text-primary">
+                {conversation.pinned ? <Pin className="h-3 w-3 shrink-0 text-accent-cyan" aria-label="Pinned" /> : null}
+                <span className="truncate">{conversation.title}</span>
+              </button>
+              <button type="button" onClick={() => void togglePinned(conversation)} aria-label={conversation.pinned ? "Unpin chat" : "Pin chat"} title={conversation.pinned ? "Unpin chat" : "Pin chat"} className="rounded p-1 text-secondary hover:text-accent-cyan"><Pin className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => void deleteConversation(conversation)} aria-label="Delete chat" title="Delete chat" className="rounded p-1 text-secondary hover:text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button>
+            </div>
           ))}
         </div>
       </Card>
@@ -389,7 +396,7 @@ export function ResearchChat() {
                   <div className="rounded-2xl border border-border bg-surface-elevated px-4 py-3">
                     <div className="flex items-center gap-2 text-xs text-secondary">
                       <Loader2 className="h-4 w-4 animate-spin text-accent-cyan" aria-hidden="true" />
-                      <span>Preparing clinical brief…</span>
+                      <span>Gemini is preparing your answer…</span>
                     </div>
                   </div>
                 </div>

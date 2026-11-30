@@ -52,6 +52,10 @@ export function getGeminiClient(): GoogleGenAI {
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
+      // Avoid the SDK's default multi-minute retry window. The app owns the
+      // fallback sequence below so users get a bounded response time.
+      timeout: 15_000,
+      retryOptions: { attempts: 1 },
       headers: {
         "User-Agent": "aistudio-build",
       },
@@ -90,14 +94,20 @@ export async function runWithGeminiModelFallback<T>(
   operation: (modelName: string) => Promise<T>
 ): Promise<{ result: T; model: string }> {
   let lastError: unknown;
-  for (let i = 0; i < candidateModels.length; i += 1) {
-    const modelName = candidateModels[i];
+  // Bound one user request to the selected model plus one compatible fallback.
+  const modelsToTry = candidateModels.slice(0, 2);
+  for (let i = 0; i < modelsToTry.length; i += 1) {
+    const modelName = modelsToTry[i];
     try {
-      const result = await withGeminiRetry(() => operation(modelName));
+      const result = await operation(modelName);
       return { result, model: modelName };
     } catch (error) {
       lastError = error;
-      if (isModelNotFoundError(error) && i < candidateModels.length - 1) {
+      const status = Number((error as any)?.status ?? (error as any)?.code);
+      const message = String((error as any)?.message || "").toLowerCase();
+      const transient = status === 408 || status === 429 || status >= 500 ||
+        message.includes("timeout") || message.includes("unavailable") || message.includes("rate limit") || message.includes("resource_exhausted");
+      if ((isModelNotFoundError(error) || transient) && i < modelsToTry.length - 1) {
         continue;
       }
       throw error;
@@ -150,38 +160,4 @@ export function formatGeminiUserError(
     };
   }
   return { status: 500, message: fallbackMessage };
-}
-
-export async function withGeminiRetry<T>(
-  operation: () => Promise<T>,
-  maxAttempts = 3,
-  baseDelayMs = 500
-): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    try {
-      return await operation();
-    } catch (error: any) {
-      lastError = error;
-      const status = Number(error?.status ?? error?.code);
-      const message = String(error?.message || "").toLowerCase();
-      const retryable =
-        status === 429 ||
-        status === 502 ||
-        status === 503 ||
-        status === 504 ||
-        message.includes("rate") ||
-        message.includes("quota") ||
-        message.includes("unavailable") ||
-        message.includes("timeout");
-
-      if (!retryable || attempt === maxAttempts) {
-        throw error;
-      }
-
-      const delay = baseDelayMs * Math.pow(2, attempt - 1);
-      await new Promise((resolve) => setTimeout(resolve, delay));
-    }
-  }
-  throw lastError;
 }
