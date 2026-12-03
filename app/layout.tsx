@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
+import { ClerkAvailabilityBoundary, ClerkInitializationNotice } from "@/components/auth/ClerkAvailability";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
@@ -60,30 +61,33 @@ export default function RootLayout({
 }>) {
   const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
   return (
-    <ClerkProvider
-      publishableKey={publishableKey}
-      signInUrl="/sign-in"
-      signUpUrl="/sign-up"
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
+      suppressHydrationWarning
     >
-      <html
-        lang="en"
-        className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
-        suppressHydrationWarning
-      >
-        <head>
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){}})();`,
-            }}
-          />
-        </head>
-        <body className="min-h-full flex flex-col bg-background font-sans text-primary">
-          <ThemeProvider>
-            {children}
-            <RegisterSW />
-          </ThemeProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-background font-sans text-primary">
+        <ClerkAvailabilityBoundary>
+          <ClerkProvider
+            publishableKey={publishableKey}
+            signInUrl="/sign-in"
+            signUpUrl="/sign-up"
+          >
+            <ThemeProvider>
+              <ClerkInitializationNotice />
+              {children}
+              <RegisterSW />
+            </ThemeProvider>
+          </ClerkProvider>
+        </ClerkAvailabilityBoundary>
+      </body>
+    </html>
   );
 }
