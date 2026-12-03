@@ -22,6 +22,7 @@ const UserSchema = new Schema(
       enum: ["active", "suspended", "pending_verification"],
       default: "pending_verification",
     },
+    last_seen_at: { type: Date, default: null },
   },
   { timestamps: true }
 );

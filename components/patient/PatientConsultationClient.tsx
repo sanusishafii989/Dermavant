@@ -248,7 +248,7 @@ export function PatientConsultationClient() {
               </div>
 
               {/* Action Controls */}
-              <div className="flex items-center gap-2 pt-2 border-t border-border">
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
                 {apt.consultation_status === "scheduled" && (
                   <>
                     {apt.payment_status === "paid" ? (
@@ -260,6 +260,13 @@ export function PatientConsultationClient() {
                     ) : (
                       <p className="flex-1 text-center text-xs text-secondary">Complete payment to join.</p>
                     )}
+
+                    <Button asChild variant="secondary" size="sm" className="text-xs px-2.5 py-2">
+                      <Link href={`/patient/dashboard/appointments/${apt._id}`}>
+                        Details
+                      </Link>
+                    </Button>
+
                     <Button
                       variant="ghost"
                       size="sm"
@@ -272,19 +279,33 @@ export function PatientConsultationClient() {
                 )}
 
                 {apt.consultation_status === "completed" && (
-                  <Button
-                    variant="ghost"
-                    className="w-full text-accent-cyan hover:bg-teal-500/10 border border-teal-500/30 text-xs py-2"
-                    onClick={() => setInspectingAppt(apt)}
-                  >
-                    <FileText className="mr-1.5 h-3.5 w-3.5" /> View Clinical Notes
-                  </Button>
+                  <>
+                    <Button
+                      variant="ghost"
+                      className="flex-1 text-accent-cyan hover:bg-teal-500/10 border border-teal-500/30 text-xs py-2"
+                      onClick={() => setInspectingAppt(apt)}
+                    >
+                      <FileText className="mr-1.5 h-3.5 w-3.5" /> Quick Summary
+                    </Button>
+                    <Button asChild variant="secondary" size="sm" className="text-xs px-3 py-2">
+                      <Link href={`/patient/dashboard/appointments/${apt._id}`}>
+                        View Details
+                      </Link>
+                    </Button>
+                  </>
                 )}
 
                 {apt.consultation_status === "cancelled" && (
-                  <p className="w-full text-center text-xs text-muted italic py-1">
-                    This consultation was cancelled.
-                  </p>
+                  <div className="flex w-full items-center justify-between gap-2 py-1">
+                    <p className="text-xs text-muted italic">
+                      This consultation was cancelled.
+                    </p>
+                    <Button asChild variant="ghost" size="sm" className="text-xs px-2.5 py-1.5">
+                      <Link href={`/patient/dashboard/appointments/${apt._id}`}>
+                        View Details
+                      </Link>
+                    </Button>
+                  </div>
                 )}
               </div>
             </Card>

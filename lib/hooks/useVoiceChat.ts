@@ -1,14 +1,30 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { normalizeAudioMimeType, shouldAutoStopForSilence } from "@/lib/ai/voiceUtils";
+import {
+  DEFAULT_NIGERIAN_VOICE_ID,
+  type NigerianVoiceId,
+  normalizeAudioMimeType,
+  pickBestBrowserNigerianVoice,
+  prepareTextForSpeech,
+  shouldAutoStopForSilence,
+} from "@/lib/ai/voiceUtils";
 
 interface UseVoiceChatOptions {
   onTranscript?: (text: string) => void;
   onFinalTranscript?: (text: string) => void;
   onAIResponse?: (text: string) => void;
   autoStopSilenceMs?: number;
+  defaultVoiceProfile?: NigerianVoiceId;
+  enableServerTts?: boolean;
 }
+
+export interface SpeakOptions {
+  force?: boolean;
+  profileId?: NigerianVoiceId;
+}
+
+const VOICE_STORAGE_KEY = "dermavant_voice_profile";
 
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -22,17 +38,31 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
+function base64ToBlobUrl(base64Data: string, mimeType: string): string {
+  const byteString = window.atob(base64Data);
+  const bytes = new Uint8Array(byteString.length);
+  for (let i = 0; i < byteString.length; i += 1) {
+    bytes[i] = byteString.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: mimeType });
+  return URL.createObjectURL(blob);
+}
+
 export function useVoiceChat({
   onTranscript,
   onFinalTranscript,
   onAIResponse,
   autoStopSilenceMs = 3000,
+  defaultVoiceProfile = DEFAULT_NIGERIAN_VOICE_ID,
+  enableServerTts = true,
 }: UseVoiceChatOptions = {}) {
   const [isListening, setIsListening] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [ttsLoading, setTtsLoading] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [voiceProfile, setVoiceProfileState] = useState<NigerianVoiceId>(defaultVoiceProfile);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [audioLevel, setAudioLevel] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -44,6 +74,7 @@ export function useVoiceChat({
   const onFinalTranscriptRef = useRef(onFinalTranscript);
   const onAIResponseRef = useRef(onAIResponse);
   const ttsEnabledRef = useRef(false);
+  const voiceProfileRef = useRef<NigerianVoiceId>(defaultVoiceProfile);
 
   onTranscriptRef.current = onTranscript;
   onFinalTranscriptRef.current = onFinalTranscript;
@@ -59,6 +90,11 @@ export function useVoiceChat({
   const cancelledRef = useRef(false);
   const stoppingRef = useRef(false);
 
+  // Playback / TTS refs
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+
   // Fallback Web Speech API refs
   const recognitionRef = useRef<any>(null);
   const keepSpeechAliveRef = useRef(false);
@@ -70,7 +106,25 @@ export function useVoiceChat({
   }, [ttsEnabled]);
 
   useEffect(() => {
+    voiceProfileRef.current = voiceProfile;
+  }, [voiceProfile]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
+    try {
+      const saved = window.localStorage.getItem(VOICE_STORAGE_KEY);
+      if (
+        saved === "nigerian_bold_male" ||
+        saved === "nigerian_chief_male" ||
+        saved === "nigerian_bold_female"
+      ) {
+        setVoiceProfileState(saved);
+        voiceProfileRef.current = saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+
     const hasMediaRecorder =
       typeof navigator !== "undefined" &&
       Boolean(navigator.mediaDevices?.getUserMedia) &&
@@ -79,17 +133,55 @@ export function useVoiceChat({
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
     );
     setSpeechSupported(hasMediaRecorder || hasSpeechRecognition);
-    setTtsSupported(Boolean(window.speechSynthesis));
+    setTtsSupported(typeof Audio !== "undefined" || Boolean(window.speechSynthesis));
     if (window.speechSynthesis) {
       window.speechSynthesis.getVoices();
     }
+  }, []);
+
+  const setVoiceProfile = useCallback((nextId: NigerianVoiceId) => {
+    setVoiceProfileState(nextId);
+    voiceProfileRef.current = nextId;
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(VOICE_STORAGE_KEY, nextId);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, []);
+
+  const cleanupPlayback = useCallback(() => {
+    if (ttsAbortRef.current) {
+      ttsAbortRef.current.abort();
+      ttsAbortRef.current = null;
+    }
+    if (activeAudioRef.current) {
+      try {
+        activeAudioRef.current.onended = null;
+        activeAudioRef.current.onerror = null;
+        activeAudioRef.current.pause();
+        activeAudioRef.current.src = "";
+      } catch {
+        // ignore
+      }
+      activeAudioRef.current = null;
+    }
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setTtsLoading(false);
+    setIsSpeaking(false);
   }, []);
 
   const cleanupMediaResources = useCallback(() => {
     window.clearInterval(timerRef.current);
     window.cancelAnimationFrame(vadRafRef.current);
     setAudioLevel(0);
-
     if (audioCtxRef.current) {
       audioCtxRef.current.close().catch(() => {});
       audioCtxRef.current = null;
@@ -122,8 +214,9 @@ export function useVoiceChat({
       cancelledRef.current = true;
       cleanupMediaResources();
       cleanupSpeechRecognition();
+      cleanupPlayback();
     };
-  }, [cleanupMediaResources, cleanupSpeechRecognition]);
+  }, [cleanupMediaResources, cleanupPlayback, cleanupSpeechRecognition]);
 
   const emitFinalTranscript = useCallback((text: string) => {
     const clean = text.trim();
@@ -160,7 +253,7 @@ export function useVoiceChat({
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
-      recognition.lang = "en-US";
+      recognition.lang = "en-NG";
 
       recognition.onresult = (event: any) => {
         let finalizedSinceRestart = "";
@@ -186,6 +279,7 @@ export function useVoiceChat({
           .filter(Boolean)
           .join(" ")
           .trim();
+
         setLivePreview(fullPreview);
         onTranscriptRef.current?.(fullPreview);
       };
@@ -238,7 +332,6 @@ export function useVoiceChat({
   const stopListening = useCallback(() => {
     if (stoppingRef.current) return;
     stoppingRef.current = true;
-
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       try {
         mediaRecorderRef.current.stop();
@@ -249,7 +342,6 @@ export function useVoiceChat({
       }
       return;
     }
-
     if (recognitionRef.current) {
       keepSpeechAliveRef.current = false;
       try {
@@ -396,8 +488,8 @@ export function useVoiceChat({
         const analyser = ctx.createAnalyser();
         analyser.fftSize = 1024;
         source.connect(analyser);
-        const buffer = new Float32Array(analyser.fftSize);
 
+        const buffer = new Float32Array(analyser.fftSize);
         let hasDetectedSpeech = false;
         let silenceStartedAt: number | null = null;
         let speechFrames = 0;
@@ -465,29 +557,20 @@ export function useVoiceChat({
     stopListening,
   ]);
 
-  const speak = useCallback((text: string) => {
-    if (!ttsEnabledRef.current) return;
-    if (typeof window === "undefined" || !window.speechSynthesis) return;
-
-    const cleanText = text
-      .replace(/[#*_`>-]/g, "")
-      .replace(/\n+/g, ". ")
-      .replace(/\*\*/g, "")
-      .trim();
-
-    if (!cleanText) return;
-
+  const speakWithBrowserFallback = useCallback((cleanText: string) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      setIsSpeaking(false);
+      return;
+    }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(cleanText);
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
+    utterance.rate = 0.96;
+    utterance.pitch = 0.88;
     utterance.volume = 1.0;
 
     const voices = window.speechSynthesis.getVoices();
-    const englishVoice =
-      voices.find((v) => v.lang.startsWith("en") && v.name.includes("Google")) ||
-      voices.find((v) => v.lang.startsWith("en"));
-    if (englishVoice) utterance.voice = englishVoice;
+    const preferredVoice = pickBestBrowserNigerianVoice(voices);
+    if (preferredVoice) utterance.voice = preferredVoice;
 
     utterance.onstart = () => setIsSpeaking(true);
     utterance.onend = () => setIsSpeaking(false);
@@ -495,16 +578,96 @@ export function useVoiceChat({
 
     setTimeout(() => {
       window.speechSynthesis.speak(utterance);
-    }, 100);
-    onAIResponseRef.current?.(text);
+    }, 60);
   }, []);
 
+  const speak = useCallback(
+    async (text: string, options: SpeakOptions = {}) => {
+      const shouldSpeak = options.force || ttsEnabledRef.current;
+      if (!shouldSpeak) return;
+      if (typeof window === "undefined") return;
+
+      const cleanText = prepareTextForSpeech(text, 1200);
+      if (!cleanText) return;
+
+      cleanupPlayback();
+      onAIResponseRef.current?.(text);
+
+      if (!enableServerTts || typeof Audio === "undefined") {
+        speakWithBrowserFallback(cleanText);
+        return;
+      }
+
+      const controller = new AbortController();
+      ttsAbortRef.current = controller;
+      setTtsLoading(true);
+
+      try {
+        const res = await fetch("/api/ai/tts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: cleanText,
+            voiceProfile: options.profileId || voiceProfileRef.current,
+          }),
+          signal: controller.signal,
+        });
+
+        let data: { ok?: boolean; audioBase64?: string; mimeType?: string } | null = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+
+        if (controller.signal.aborted) return;
+
+        if (!res.ok || !data?.ok || !data.audioBase64) {
+          setTtsLoading(false);
+          speakWithBrowserFallback(cleanText);
+          return;
+        }
+
+        const objectUrl = base64ToBlobUrl(data.audioBase64, data.mimeType || "audio/wav");
+        activeObjectUrlRef.current = objectUrl;
+
+        const audio = new Audio(objectUrl);
+        activeAudioRef.current = audio;
+
+        audio.onended = () => {
+          setIsSpeaking(false);
+          if (activeObjectUrlRef.current === objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            activeObjectUrlRef.current = null;
+          }
+          if (activeAudioRef.current === audio) {
+            activeAudioRef.current = null;
+          }
+        };
+
+        audio.onerror = () => {
+          cleanupPlayback();
+          speakWithBrowserFallback(cleanText);
+        };
+
+        setTtsLoading(false);
+        setIsSpeaking(true);
+        await audio.play();
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          setTtsLoading(false);
+          return;
+        }
+        setTtsLoading(false);
+        speakWithBrowserFallback(cleanText);
+      }
+    },
+    [cleanupPlayback, enableServerTts, speakWithBrowserFallback]
+  );
+
   const stopSpeaking = useCallback(() => {
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-    setIsSpeaking(false);
-  }, []);
+    cleanupPlayback();
+  }, [cleanupPlayback]);
 
   const toggleVoice = useCallback(() => {
     setVoiceEnabled((prev) => {
@@ -527,8 +690,11 @@ export function useVoiceChat({
     isListening,
     isTranscribing,
     isSpeaking,
+    ttsLoading,
     voiceEnabled,
     ttsEnabled,
+    voiceProfile,
+    setVoiceProfile,
     recordingSeconds,
     audioLevel,
     voiceError,

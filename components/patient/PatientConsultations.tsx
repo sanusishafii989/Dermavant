@@ -121,18 +121,23 @@ export function PatientConsultations() {
                       <Badge variant={payCfg.variant}>Payment: {payCfg.label}</Badge>
                     </div>
                   </div>
-                  {apt.consultation_status === "scheduled" && apt.payment_status === "paid" ? (
-                    <Link href={`/patient/consultation/${apt._id}`}>
-                      <Button variant="gold" size="sm">
-                        <DoorOpen className="mr-2 h-4 w-4" />
-                        Join Room
-                      </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/patient/dashboard/appointments/${apt._id}`}>
+                      <Button variant="secondary" size="sm">View Details</Button>
                     </Link>
-                  ) : apt.consultation_status === "scheduled" && apt.payment_status !== "paid" ? (
-                    <Link href="/patient/dashboard/book-specialist">
-                      <Button variant="primary" size="sm">Complete payment</Button>
-                    </Link>
-                  ) : null}
+                    {apt.consultation_status === "scheduled" && apt.payment_status === "paid" ? (
+                      <Link href={`/patient/consultation/${apt._id}`}>
+                        <Button variant="gold" size="sm">
+                          <DoorOpen className="mr-2 h-4 w-4" />
+                          Join Room
+                        </Button>
+                      </Link>
+                    ) : apt.consultation_status === "scheduled" && apt.payment_status !== "paid" ? (
+                      <Link href="/patient/dashboard/book-specialist">
+                        <Button variant="primary" size="sm">Complete payment</Button>
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
               </Card>
             );

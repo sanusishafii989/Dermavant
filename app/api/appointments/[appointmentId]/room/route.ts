@@ -3,10 +3,12 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { buildPatientClinicalContext } from "@/lib/consultationContext";
+import { isActiveRingingCall, isUserRecentlyOnline, maskEmailAddress } from "@/lib/callPresence";
+import { sendOfflineCallAlertEmail } from "@/lib/email";
 import { AIReport, Appointment, ConsultationRoom, Doctor, Patient, User } from "@/models";
 
 type RoomRole = "doctor" | "patient";
-type SignalType = "offer" | "answer" | "ice" | "hangup";
+type SignalType = "offer" | "answer" | "ice" | "ice_batch" | "hangup";
 type StoredMessage = { _id: mongoose.Types.ObjectId; role: RoomRole; content: string; created_at?: Date };
 type StoredSignal = {
   _id: mongoose.Types.ObjectId;
@@ -25,7 +27,11 @@ async function resolveRoomParticipant(appointmentId: string) {
   }
 
   await connectDB();
-  const user = await User.findOne({ clerkId: userId }).lean();
+  const user = await User.findOneAndUpdate(
+    { clerkId: userId },
+    { $set: { last_seen_at: new Date() } },
+    { new: true }
+  ).lean();
   if (!user || (user.role !== "doctor" && user.role !== "patient")) {
     return { error: "Only the appointment doctor and patient can enter this room.", status: 403 as const };
   }
@@ -48,6 +54,17 @@ async function resolveRoomParticipant(appointmentId: string) {
   }
 
   return { user, role: user.role as RoomRole, appointment };
+}
+
+async function resolveCounterpartUser(appointment: any, currentRole: RoomRole) {
+  const targetRole: RoomRole = currentRole === "doctor" ? "patient" : "doctor";
+  const targetProfile =
+    targetRole === "doctor"
+      ? await Doctor.findById(appointment.doctor_id as any).lean()
+      : await Patient.findById(appointment.patient_id as any).lean();
+  if (!targetProfile?.user_id) return { targetRole, targetUser: null };
+  const targetUser = await User.findById(targetProfile.user_id as any).lean();
+  return { targetRole, targetUser };
 }
 
 async function getOrCreateRoom(appointmentId: mongoose.Types.ObjectId) {
@@ -81,9 +98,15 @@ export async function GET(
       content: message.content,
       time: message.created_at,
     }));
+
+    const callEnded = room.callStatus === "ended";
     const signals = room.currentCallId
       ? (room.signals as StoredSignal[])
-          .filter((signal: StoredSignal) => signal.callId === room.currentCallId && signal.toRole === participant.role)
+          .filter((signal: StoredSignal) => {
+            if (signal.callId !== room.currentCallId || signal.toRole !== participant.role) return false;
+            if (callEnded && signal.type !== "hangup") return false;
+            return true;
+          })
           .map((signal: StoredSignal) => ({
             id: signal._id.toString(),
             role: signal.role,
@@ -96,7 +119,6 @@ export async function GET(
     const url = new URL(request.url);
     const includeContext = participant.role === "doctor" && url.searchParams.get("includeContext") === "1";
     let patientContext = undefined;
-
     if (includeContext && participant.appointment.patient_id) {
       const patientDoc = await Patient.findById(participant.appointment.patient_id as any).lean();
       const latestReport = await AIReport.findOne({
@@ -113,6 +135,11 @@ export async function GET(
       messages,
       signals,
       currentCallId: room.currentCallId,
+      callStatus: room.callStatus || "idle",
+      ringing: isActiveRingingCall({
+        callStatus: room.callStatus,
+        ringStartedAt: room.ringStartedAt,
+      }),
       ...(patientContext ? { patientContext } : {}),
     });
   } catch (error) {
@@ -159,14 +186,49 @@ export async function POST(
       }, { status: 201 });
     }
 
+    if (body.kind === "notify_offline") {
+      const callId = typeof body.callId === "string" ? body.callId : "";
+      if (!callId || room.currentCallId !== callId || room.callStatus !== "ringing") {
+        return NextResponse.json({ ok: true, skipped: true });
+      }
+      if (room.notifiedCallId === callId) {
+        return NextResponse.json({ ok: true, alreadyNotified: true });
+      }
+      const { targetRole, targetUser } = await resolveCounterpartUser(
+        participant.appointment,
+        participant.role
+      );
+      if (!targetUser?.email) {
+        return NextResponse.json({
+          ok: true,
+          emailAlert: { attempted: false, sent: false, provider: "none", recipientMasked: "", reason: "No recipient email on file." },
+        });
+      }
+      const emailAlert = await sendOfflineCallAlertEmail({
+        recipientEmail: targetUser.email,
+        recipientName: targetUser.fullName || targetRole,
+        callerName: participant.user.fullName || participant.role,
+        appointmentId: participant.appointment._id.toString(),
+        recipientRole: targetRole,
+        callType: (participant.appointment.type as "video" | "voice" | "chat") || "video",
+      });
+      if (emailAlert.sent) {
+        await ConsultationRoom.updateOne(
+          { _id: room._id } as any,
+          { $set: { notifiedCallId: callId } } as any
+        );
+      }
+      return NextResponse.json({ ok: true, emailAlert });
+    }
+
     if (body.kind === "signal") {
       const type = body.type as SignalType;
       const callId = typeof body.callId === "string" ? body.callId : "";
-      if (!["offer", "answer", "ice", "hangup"].includes(type) || !/^[\w-]{8,100}$/.test(callId)) {
+      if (!["offer", "answer", "ice", "ice_batch", "hangup"].includes(type) || !/^[\w-]{8,100}$/.test(callId)) {
         return NextResponse.json({ ok: false, error: "Invalid call signal." }, { status: 400 });
       }
       const payload = body.payload ?? null;
-      if (JSON.stringify(payload).length > 25000) {
+      if (JSON.stringify(payload).length > 45000) {
         return NextResponse.json({ ok: false, error: "Call signal is too large." }, { status: 413 });
       }
 
@@ -177,21 +239,109 @@ export async function POST(
         callId,
         payload,
       };
+
       if (type === "offer") {
+        const isIceRestart = Boolean(
+          payload && typeof payload === "object" && (payload as { iceRestart?: unknown }).iceRestart === true
+        );
+
+        // Glare prevention: if the counterpart already initiated an active ringing call, attach to that call cleanly
+        if (
+          !isIceRestart &&
+          room.callStatus === "ringing" &&
+          room.currentCallId &&
+          room.callerRole !== participant.role &&
+          isActiveRingingCall({ callStatus: room.callStatus, ringStartedAt: room.ringStartedAt })
+        ) {
+          const existingOffer = (room.signals as StoredSignal[]).find(
+            (s) => s.callId === room.currentCallId && s.type === "offer" && s.role !== participant.role
+          );
+          if (existingOffer) {
+            return NextResponse.json({
+              ok: true,
+              alreadyRinging: true,
+              existingOffer: {
+                id: existingOffer._id.toString(),
+                role: existingOffer.role,
+                type: existingOffer.type,
+                callId: existingOffer.callId,
+                payload: existingOffer.payload,
+              },
+            });
+          }
+        }
+
+        if (isIceRestart && room.currentCallId === callId) {
+          await ConsultationRoom.updateOne(
+            { _id: room._id } as any,
+            { $push: { signals: { $each: [update], $slice: -60 } } } as any,
+          );
+          return NextResponse.json({ ok: true, iceRestarted: true });
+        }
+
         await ConsultationRoom.updateOne(
           { _id: room._id } as any,
-          { $set: { currentCallId: callId }, $push: { signals: { $each: [update], $slice: -60 } } } as any,
+          {
+            $set: {
+              currentCallId: callId,
+              callStatus: "ringing",
+              callerRole: participant.role,
+              ringStartedAt: new Date(),
+            },
+            $push: { signals: { $each: [update], $slice: -60 } },
+          } as any,
         );
-      } else {
-        const result = await ConsultationRoom.updateOne(
-          { _id: room._id, currentCallId: callId } as any,
-          { $push: { signals: { $each: [update], $slice: -60 } } } as any,
+
+        const { targetRole, targetUser } = await resolveCounterpartUser(
+          participant.appointment,
+          participant.role
         );
-        if (!result.matchedCount) {
-          return NextResponse.json({ ok: false, error: "This call has ended. Start a new call to reconnect." }, { status: 409 });
+        const recipientOnline = isUserRecentlyOnline(targetUser?.last_seen_at);
+        const recipientEmailMasked = maskEmailAddress(targetUser?.email);
+        let emailAlert = null;
+
+        if (!recipientOnline && targetUser?.email && room.notifiedCallId !== callId) {
+          emailAlert = await sendOfflineCallAlertEmail({
+            recipientEmail: targetUser.email,
+            recipientName: targetUser.fullName || targetRole,
+            callerName: participant.user.fullName || participant.role,
+            appointmentId: participant.appointment._id.toString(),
+            recipientRole: targetRole,
+            callType: (participant.appointment.type as "video" | "voice" | "chat") || "video",
+          });
+          if (emailAlert.sent) {
+            await ConsultationRoom.updateOne(
+              { _id: room._id } as any,
+              { $set: { notifiedCallId: callId } } as any
+            );
+          }
         }
+
+        return NextResponse.json({
+          ok: true,
+          recipientOnline,
+          recipientEmailMasked,
+          emailAlert,
+        });
       }
 
+      const statusSet =
+        type === "answer"
+          ? { callStatus: "connected" }
+          : type === "hangup"
+          ? { callStatus: "ended" }
+          : null;
+
+      const result = await ConsultationRoom.updateOne(
+        { _id: room._id, currentCallId: callId } as any,
+        {
+          ...(statusSet ? { $set: statusSet } : {}),
+          $push: { signals: { $each: [update], $slice: -60 } },
+        } as any,
+      );
+      if (!result.matchedCount) {
+        return NextResponse.json({ ok: false, error: "This call has ended. Start a new call to reconnect." }, { status: 409 });
+      }
       return NextResponse.json({ ok: true });
     }
 

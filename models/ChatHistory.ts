@@ -1,9 +1,18 @@
 import mongoose, { Schema, type InferSchemaType, type Model } from "mongoose";
 
+const ChatSourceSchema = new Schema(
+  {
+    title: { type: String, required: true },
+    url: { type: String, required: true },
+  },
+  { _id: false }
+);
+
 const ChatMessageSchema = new Schema(
   {
     role: { type: String, enum: ["user", "assistant"], required: true },
     content: { type: String, required: true },
+    sources: { type: [ChatSourceSchema], default: [] },
   },
   { _id: false, timestamps: { createdAt: "created_at" } }
 );

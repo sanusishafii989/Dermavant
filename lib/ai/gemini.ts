@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 export const DEFAULT_GEMINI_EMBEDDING_MODEL = "gemini-embedding-2";
 export const DEFAULT_GEMINI_TRANSCRIBE_MODEL = "gemini-3.5-transcribe";
+export const DEFAULT_GEMINI_TTS_MODEL = "gemini-3.8-flash-tts";
 
 export const FALLBACK_GEMINI_TEXT_MODELS = [
   "gemini-4-hydrogen",
@@ -15,6 +16,11 @@ export const FALLBACK_GEMINI_TRANSCRIBE_MODELS = [
   "gemini-4-hydrogen",
   "gemini-3.1-flash-lite",
   "gemini-2.5-flash",
+] as const;
+
+export const FALLBACK_GEMINI_TTS_MODELS = [
+  "gemini-3.8-flash-tts",
+  "gemini-3.8-flash-lite-tts",
 ] as const;
 
 export const FALLBACK_GEMINI_EMBEDDING_MODELS = [
@@ -40,21 +46,46 @@ export function getGeminiTranscribeModel(): string {
   return process.env.GEMINI_TRANSCRIBE_MODEL?.trim() || DEFAULT_GEMINI_TRANSCRIBE_MODEL;
 }
 
+export function getGeminiTtsModel(): string {
+  return process.env.GEMINI_TTS_MODEL?.trim() || DEFAULT_GEMINI_TTS_MODEL;
+}
+
 export function isGeminiConfigured(): boolean {
   return Boolean(getGeminiApiKey());
 }
 
-export function getGeminiClient(): GoogleGenAI {
+export function getGeminiClient(timeoutMs = 15_000): GoogleGenAI {
   const apiKey = getGeminiApiKey();
   if (!apiKey) {
     throw new Error("Gemini is not configured. Add GEMINI_API_KEY to the server environment.");
   }
+
   return new GoogleGenAI({
     apiKey,
     httpOptions: {
       // Avoid the SDK's default multi-minute retry window. The app owns the
       // fallback sequence below so users get a bounded response time.
-      timeout: 15_000,
+      timeout: timeoutMs,
+      retryOptions: { attempts: 1 },
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+}
+
+export function getGeminiTtsClient(timeoutMs = 25_000): GoogleGenAI {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error("Gemini is not configured. Add GEMINI_API_KEY to the server environment.");
+  }
+
+  return new GoogleGenAI({
+    apiKey,
+    // speechMetadata and speechConfig require v1beta on @google/genai >= 3.0.0.
+    apiVersion: "v1beta",
+    httpOptions: {
+      timeout: timeoutMs,
       retryOptions: { attempts: 1 },
       headers: {
         "User-Agent": "aistudio-build",
@@ -96,6 +127,7 @@ export async function runWithGeminiModelFallback<T>(
   let lastError: unknown;
   // Bound one user request to the selected model plus one compatible fallback.
   const modelsToTry = candidateModels.slice(0, 2);
+
   for (let i = 0; i < modelsToTry.length; i += 1) {
     const modelName = modelsToTry[i];
     try {
@@ -113,6 +145,7 @@ export async function runWithGeminiModelFallback<T>(
       throw error;
     }
   }
+
   throw lastError;
 }
 
@@ -128,6 +161,7 @@ export function formatGeminiUserError(
   if (rawMessage.startsWith("Gemini is not configured")) {
     return { status: 503, message: rawMessage };
   }
+
   if (
     status === 400 ||
     status === 401 ||
@@ -142,6 +176,7 @@ export function formatGeminiUserError(
       message: "Gemini API key was rejected. Check GEMINI_API_KEY in your server environment variables.",
     };
   }
+
   if (
     status === 429 ||
     lower.includes("resource_exhausted") ||
@@ -153,11 +188,13 @@ export function formatGeminiUserError(
       message: "Gemini rate limit reached for this free-tier key. Please wait a moment and try again.",
     };
   }
+
   if (isModelNotFoundError(error)) {
     return {
       status: 502,
       message: "The configured Gemini model is not available for this API key. Remove custom GEMINI_MODEL overrides or verify model access.",
     };
   }
+
   return { status: 500, message: fallbackMessage };
 }

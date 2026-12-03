@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ThinkingLevel } from "@google/genai";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
@@ -12,29 +13,24 @@ import {
   isGeminiConfigured,
   runWithGeminiModelFallback,
 } from "@/lib/ai/gemini";
+import { getRelevantKnowledgeContext } from "@/lib/ai/rag";
+import {
+  type ResearchSource,
+  buildResearchRetrievalQuery,
+  buildResearchSystemInstruction,
+  extractGroundingSources,
+  shouldRetryWithoutSearchGrounding,
+  supportsThinkingLevel,
+} from "@/lib/ai/researchGrounding";
 
 export const maxDuration = 60;
 
 const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_CONTEXT_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 5000;
-type ResearchMessage = { role: "user" | "assistant"; content: string };
+
+type ResearchMessage = { role: "user" | "assistant"; content: string; sources?: ResearchSource[] };
 type ResearchImage = { mimeType: "image/jpeg" | "image/png" | "image/webp"; data: string };
-
-const RESEARCH_SYSTEM_PROMPT = `You are Dermavant Research Chat, a helpful conversational assistant for healthcare professionals.
-
-Conversation behavior:
-- Answer the user's latest question directly and stay on its topic. Do not substitute a related topic or repeat a generic overview when they ask a specific follow-up.
-- Use the messages in this conversation as context. Resolve references such as "that", "it", and "the previous option" from the recent turns. If the reference is genuinely unclear, ask one short clarifying question.
-- Be natural and concise by default. Use headings and lists only when they make the answer easier to follow.
-- If the user corrects you or points out an error, acknowledge it and address the correction instead of defending the previous answer.
-
-Research reliability:
-- Separate established evidence from uncertain or incomplete evidence. Say plainly when you do not know or cannot verify something.
-- Never invent citations, guidelines, study titles, quotations, URLs, dates, or statistics. Only name a source when you are confident it exists and supports the claim; do not imply that you performed a live search.
-- For current guidance or rapidly changing information you cannot verify, say that current primary sources should be checked.
-- Provide professional medical research support, not a patient-specific diagnosis or replacement for clinical judgment. Flag off-label or experimental approaches clearly.
-- For clinical recommendations, add a brief reminder to verify important details against primary sources. Do not append a long generic disclaimer to unrelated or simple answers.`;
 
 function parseImage(value: unknown): ResearchImage | null {
   if (value === undefined || value === null || value === "") return null;
@@ -51,43 +47,93 @@ function parseImage(value: unknown): ResearchImage | null {
 async function generateGeminiAnswer(
   messages: ResearchMessage[],
   image: ResearchImage | null,
+  kbContext: string,
   candidateModels: string[]
-): Promise<{ text: string; model: string }> {
-  const ai = getGeminiClient();
-  const systemInstruction = image
-    ? `${RESEARCH_SYSTEM_PROMPT}\nFor an attached image, describe observable features and limitations first. Do not identify a definitive diagnosis from an image alone.`
-    : RESEARCH_SYSTEM_PROMPT;
-
-  const history = messages.slice(0, -1).map((message) => ({
+): Promise<{ text: string; model: string; sources: ResearchSource[]; searchGrounded: boolean }> {
+  const ai = getGeminiClient(35_000);
+  const historyContents = messages.slice(0, -1).map((message) => ({
     role: message.role === "assistant" ? ("model" as const) : ("user" as const),
     parts: [{ text: message.content }],
   }));
 
   const lastMessage = messages[messages.length - 1];
-  const messagePayload = image
+  const latestParts = image
     ? [
         { text: lastMessage.content || "Please analyze observable dermatologic features in this clinical image." },
         { inlineData: { mimeType: image.mimeType, data: image.data } },
       ]
-    : lastMessage.content;
+    : [{ text: lastMessage.content }];
 
-  const { result: response, model } = await runWithGeminiModelFallback(candidateModels, (modelName) => {
-    const chat = ai.chats.create({
-      model: modelName,
-      history,
-      config: { systemInstruction },
-    });
-    return chat.sendMessage({ message: messagePayload });
+  const contents = [
+    ...historyContents,
+    { role: "user" as const, parts: latestParts },
+  ];
+
+  const groundedInstruction = buildResearchSystemInstruction({
+    kbContext,
+    hasImage: Boolean(image),
+    searchGrounded: true,
   });
 
-  return { text: response.text ?? "", model };
+  try {
+    const { result: response, model } = await runWithGeminiModelFallback(candidateModels, (modelName) =>
+      ai.models.generateContent({
+        model: modelName,
+        contents,
+        config: {
+          systemInstruction: groundedInstruction,
+          tools: [{ googleSearch: {} }],
+          ...(supportsThinkingLevel(modelName)
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH } }
+            : {}),
+        },
+      })
+    );
+
+    const sources = extractGroundingSources(response);
+    return {
+      text: response.text ?? "",
+      model,
+      sources,
+      searchGrounded: sources.length > 0,
+    };
+  } catch (error) {
+    if (!shouldRetryWithoutSearchGrounding(error)) {
+      throw error;
+    }
+
+    const fallbackInstruction = buildResearchSystemInstruction({
+      kbContext,
+      hasImage: Boolean(image),
+      searchGrounded: false,
+    });
+
+    const { result: response, model } = await runWithGeminiModelFallback(candidateModels, (modelName) =>
+      ai.models.generateContent({
+        model: modelName,
+        contents,
+        config: {
+          systemInstruction: fallbackInstruction,
+          ...(supportsThinkingLevel(modelName)
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.HIGH } }
+            : {}),
+        },
+      })
+    );
+
+    return {
+      text: response.text ?? "",
+      model,
+      sources: [],
+      searchGrounded: false,
+    };
+  }
 }
 
 export async function POST(req: Request) {
   try {
     const { userId } = await auth();
     if (!userId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-
     if (!isGeminiConfigured()) {
       return NextResponse.json(
         { ok: false, error: "Gemini is not configured. Add GEMINI_API_KEY to the server environment.", retryable: false },
@@ -146,25 +192,31 @@ export async function POST(req: Request) {
 
     // Load trusted history from MongoDB. Never rely on the browser to provide
     // or reconstruct the prior conversation context.
-    const storedHistory = (savedConversation?.messages || []).flatMap((message: any) => {
+    const storedHistory: ResearchMessage[] = (savedConversation?.messages || []).flatMap((message: any) => {
       if (
         (message.role !== "user" && message.role !== "assistant") ||
         typeof message.content !== "string" ||
         message.content.length > MAX_MESSAGE_CHARS
       ) return [];
-      return [{ role: message.role, content: message.content } as ResearchMessage];
+      return [{ role: message.role as "user" | "assistant", content: message.content }];
     });
-    const latestUserMessage = { role: "user" as const, content: latestContent };
+
+    const latestUserMessage: ResearchMessage = { role: "user", content: latestContent };
     const recentHistory = storedHistory.slice(-MAX_CONTEXT_MESSAGES);
     if (recentHistory[0]?.role === "assistant") recentHistory.shift();
     const messages: ResearchMessage[] = [...recentHistory, latestUserMessage];
 
+    const retrievalQuery = buildResearchRetrievalQuery(latestContent, recentHistory);
+    const kbContext = await getRelevantKnowledgeContext(retrievalQuery, 5);
+
     const candidateModels = deduplicateModels(getGeminiModel(), FALLBACK_GEMINI_TEXT_MODELS);
-    const { text: responseText, model: resolvedModel } = await generateGeminiAnswer(
-      messages,
-      image,
-      candidateModels
-    );
+    const {
+      text: responseText,
+      model: resolvedModel,
+      sources,
+      searchGrounded,
+    } = await generateGeminiAnswer(messages, image, kbContext, candidateModels);
+
     if (!responseText) {
       return NextResponse.json(
         { ok: false, error: "The research service returned an empty response.", retryable: true },
@@ -173,6 +225,7 @@ export async function POST(req: Request) {
     }
 
     const title = (savedConversation?.title || latestContent.slice(0, 60) || "Research conversation").trim();
+    const assistantRecord = { role: "assistant", content: responseText, sources };
 
     if (savedConversation) {
       await ChatHistory.updateOne(
@@ -182,7 +235,7 @@ export async function POST(req: Request) {
             messages: {
               $each: [
                 { role: "user", content: latestContent },
-                { role: "assistant", content: responseText },
+                assistantRecord,
               ],
             },
           },
@@ -192,6 +245,11 @@ export async function POST(req: Request) {
       return NextResponse.json({
         ok: true,
         response: responseText,
+        sources,
+        grounded: {
+          search: searchGrounded,
+          knowledgeBase: Boolean(kbContext),
+        },
         conversationId: savedConversation._id.toString(),
         title,
         pinned: Boolean(savedConversation.pinned),
@@ -206,13 +264,18 @@ export async function POST(req: Request) {
       title,
       messages: [
         { role: "user", content: latestContent },
-        { role: "assistant", content: responseText },
+        assistantRecord,
       ],
     } as any);
 
     return NextResponse.json({
       ok: true,
       response: responseText,
+      sources,
+      grounded: {
+        search: searchGrounded,
+        knowledgeBase: Boolean(kbContext),
+      },
       conversationId: newChat._id.toString(),
       title,
       pinned: false,
@@ -240,7 +303,6 @@ export async function GET() {
   try {
     const { userId } = await auth();
     if (!userId) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
-
     await connectDB();
     const userDoc = await User.findOne({ clerkId: userId }).lean();
     if (!userDoc || userDoc.role !== "doctor") {

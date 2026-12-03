@@ -52,8 +52,9 @@ export default async function PatientDashboardPage() {
 
       recentAppointments = await Appointment.find({
         patient_id: patient._id as any,
-      })
-        .sort({ consultation_date: -1 })
+        deleted_at: null,
+      } as any)
+        .sort({ date: -1, created_at: -1 })
         .limit(3)
         .lean();
 
@@ -191,12 +192,12 @@ export default async function PatientDashboardPage() {
                   <MobileListItem 
                     key={apt._id.toString()}
                     icon={<Activity className="h-5 w-5" />}
-                    title={apt.consultation_type || "Consultation"}
-                    subtitle={new Date(apt.consultation_date).toLocaleDateString()}
-                    status={<Badge variant="default">{apt.consultation_status}</Badge>}
+                    title={`${((apt.type as string) || "video").replace(/^\w/, (c) => c.toUpperCase())} Consultation`}
+                    subtitle={`${apt.date ? new Date(apt.date).toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" }) : "Scheduled"}${apt.time ? ` · ${apt.time}` : ""}`}
+                    status={<Badge variant={apt.consultation_status === "completed" ? "success" : apt.consultation_status === "cancelled" ? "danger" : "cyan"}>{apt.consultation_status}</Badge>}
                     actions={
                       <Button variant="ghost" size="sm" className="w-full justify-between" asChild>
-                        <Link href={`/patient/dashboard/appointments/${apt._id}`}>
+                        <Link href={`/patient/dashboard/appointments/${apt._id.toString()}`}>
                           View Details <ChevronRight className="h-4 w-4" />
                         </Link>
                       </Button>

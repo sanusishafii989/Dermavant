@@ -1,30 +1,43 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import {
-  Send,
   Stethoscope,
+  Send,
+  Loader2,
   AlertCircle,
+  ImagePlus,
+  X,
   Mic,
   Square,
   Volume2,
   VolumeX,
-  ImagePlus,
-  Loader2,
-  X,
   MessageSquarePlus,
   Pin,
   Trash2,
+  ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 import { useVoiceChat } from "@/lib/hooks/useVoiceChat";
-import { formatDurationMmSs, mergeTranscriptText } from "@/lib/ai/voiceUtils";
+import {
+  NIGERIAN_VOICE_PROFILES,
+  type NigerianVoiceId,
+  formatDurationMmSs,
+  mergeTranscriptText,
+} from "@/lib/ai/voiceUtils";
+
+interface ResearchSource {
+  title: string;
+  url: string;
+}
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+  sources?: ResearchSource[];
 }
 
 interface SavedConversation {
@@ -36,10 +49,10 @@ interface SavedConversation {
 }
 
 const SUGGESTED_PROMPTS = [
-  "Latest guidelines for managing atopic dermatitis in adults",
-  "Differential diagnosis for persistent erythematous rash on hands",
+  "Latest guidelines for managing atopic dermatitis in darker skin types",
+  "Differential diagnosis for persistent violaceous or scaly rash on hands",
   "Drug interactions between methotrexate and common NSAIDs",
-  "Evidence-based treatments for melasma in darker skin types",
+  "Evidence-based treatments for melasma and steroid-induced tinea incognito",
 ];
 
 const MAX_RESEARCH_MESSAGE_CHARS = 5000;
@@ -68,6 +81,7 @@ export function ResearchChat() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [conversations, setConversations] = useState<SavedConversation[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const [speakingMessageIdx, setSpeakingMessageIdx] = useState<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const preVoiceTextRef = useRef("");
@@ -76,7 +90,10 @@ export function ResearchChat() {
     isListening,
     isTranscribing,
     isSpeaking,
+    ttsLoading,
     ttsEnabled,
+    voiceProfile,
+    setVoiceProfile,
     recordingSeconds,
     audioLevel,
     voiceError,
@@ -85,6 +102,7 @@ export function ResearchChat() {
     stopListening,
     cancelListening,
     speak,
+    stopSpeaking,
     toggleTts,
     speechSupported,
     ttsSupported,
@@ -98,6 +116,12 @@ export function ResearchChat() {
   });
 
   useEffect(() => {
+    if (!isSpeaking && !ttsLoading) {
+      setSpeakingMessageIdx(null);
+    }
+  }, [isSpeaking, ttsLoading]);
+
+  useEffect(() => {
     const loadHistory = async () => {
       try {
         const res = await fetch("/api/doctor/research");
@@ -108,7 +132,12 @@ export function ResearchChat() {
             const history: ChatMessage[] = Array.isArray(conversation.messages)
               ? conversation.messages.flatMap((message: any) => {
                 if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") return [];
-                return [{ role: message.role as ChatMessage["role"], content: message.content }];
+                const sources: ResearchSource[] = Array.isArray(message.sources)
+                  ? message.sources.filter(
+                      (s: any) => s && typeof s.title === "string" && typeof s.url === "string"
+                    )
+                  : [];
+                return [{ role: message.role as ChatMessage["role"], content: message.content, sources }];
               })
               : [];
             return [{
@@ -166,18 +195,28 @@ export function ResearchChat() {
 
       if (data.ok) {
         const responseText = data.response;
+        const responseSources: ResearchSource[] = Array.isArray(data.sources) ? data.sources : [];
         const savedId = typeof data.conversationId === "string" ? data.conversationId : conversationId;
         const savedTitle = typeof data.title === "string" ? data.title : userMsg.content.slice(0, 60);
-        const completedMessages = [...newMessages, { role: "assistant" as const, content: responseText }];
+        const completedMessages = [
+          ...newMessages,
+          { role: "assistant" as const, content: responseText, sources: responseSources },
+        ];
         if (savedId) {
           setConversationId(savedId);
           setConversations((current) => {
             const updated = current.filter((item) => item.id !== savedId);
-            return [{ id: savedId, title: savedTitle, messages: completedMessages, updatedAt: new Date().toISOString() }, ...updated];
+            return [
+              { id: savedId, title: savedTitle, messages: completedMessages, updatedAt: new Date().toISOString() },
+              ...updated,
+            ];
           });
         }
         setMessages(completedMessages);
-        if (ttsEnabled) speak(responseText);
+        if (ttsEnabled) {
+          setSpeakingMessageIdx(completedMessages.length - 1);
+          void speak(responseText);
+        }
       } else {
         const errMsg = typeof data.error === "string" ? data.error : "Failed to get response";
         setError(errMsg);
@@ -191,6 +230,7 @@ export function ResearchChat() {
 
   const startNewConversation = () => {
     if (loading) return;
+    stopSpeaking();
     setConversationId(null);
     setMessages([]);
     setInput("");
@@ -202,6 +242,7 @@ export function ResearchChat() {
 
   const openConversation = (conversation: SavedConversation) => {
     if (loading) return;
+    stopSpeaking();
     setConversationId(conversation.id);
     setMessages(conversation.messages);
     setInput("");
@@ -213,18 +254,29 @@ export function ResearchChat() {
   const togglePinned = async (conversation: SavedConversation) => {
     const pinned = !conversation.pinned;
     const response = await fetch("/api/doctor/research", {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: conversation.id, pinned }),
     });
     const data = await response.json();
-    if (!response.ok || !data.ok) { setError(data.error || "Could not update this chat."); return; }
-    setConversations((items) => items.map((item) => item.id === conversation.id ? { ...item, pinned } : item).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))));
+    if (!response.ok || !data.ok) {
+      setError(data.error || "Could not update this chat.");
+      return;
+    }
+    setConversations((items) =>
+      items
+        .map((item) => (item.id === conversation.id ? { ...item, pinned } : item))
+        .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)))
+    );
   };
 
   const deleteConversation = async (conversation: SavedConversation) => {
     const response = await fetch(`/api/doctor/research?id=${encodeURIComponent(conversation.id)}`, { method: "DELETE" });
     const data = await response.json();
-    if (!response.ok || !data.ok) { setError(data.error || "Could not delete this chat."); return; }
+    if (!response.ok || !data.ok) {
+      setError(data.error || "Could not delete this chat.");
+      return;
+    }
     setConversations((items) => items.filter((item) => item.id !== conversation.id));
     if (conversationId === conversation.id) startNewConversation();
   };
@@ -268,30 +320,74 @@ export function ResearchChat() {
     }
   };
 
+  const handleMessageSpeak = (idx: number, content: string) => {
+    if (speakingMessageIdx === idx && (isSpeaking || ttsLoading)) {
+      stopSpeaking();
+      setSpeakingMessageIdx(null);
+      return;
+    }
+    setSpeakingMessageIdx(idx);
+    void speak(content, { force: true });
+  };
+
   const meterBars = [0.45, 0.75, 1.0, 0.8, 0.5];
 
   return (
-    <div className="flex h-[calc(100vh-12rem)] flex-col gap-4">
-      <Card className="shrink-0 p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+    <div className="flex min-h-[68dvh] h-[calc(100dvh-13.5rem)] lg:h-[calc(100dvh-11rem)] flex-col gap-3 sm:gap-4">
+      <Card className="shrink-0 p-3.5 sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan">
               <Stethoscope className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div>
-              <h2 className="font-semibold text-primary">AI Medical Research Assistant</h2>
-              <p className="text-xs text-secondary">
-                Clinical literature, dermatology guidelines &amp; multimodal visual notes
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-semibold text-primary">AI Medical Research Assistant</h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/10 px-2 py-0.5 text-[11px] font-medium text-accent-cyan">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  Live Search + Derm KB
+                </span>
+              </div>
+              <p className="truncate text-xs text-secondary">
+                Clinical literature, Fitzpatrick IV-VI dermatology &amp; Nigerian voice briefing
               </p>
             </div>
           </div>
 
-          {isSpeaking ? (
-            <span className="inline-flex items-center gap-1.5 text-xs text-accent-cyan">
-              <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Reading aloud
-            </span>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {ttsSupported ? (
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated px-2.5 py-1.5 text-xs text-secondary">
+                <Volume2 className="h-3.5 w-3.5 shrink-0 text-accent-cyan" aria-hidden="true" />
+                <select
+                  aria-label="Select Nigerian AI voice persona"
+                  value={voiceProfile}
+                  onChange={(e) => setVoiceProfile(e.target.value as NigerianVoiceId)}
+                  className="bg-transparent text-xs font-medium text-primary focus:outline-none"
+                >
+                  {Object.values(NIGERIAN_VOICE_PROFILES).map((profile) => (
+                    <option key={profile.id} value={profile.id} className="bg-[var(--bg-card)] text-primary">
+                      {profile.shortLabel}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+
+            {isSpeaking || ttsLoading ? (
+              <button
+                type="button"
+                onClick={stopSpeaking}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 px-2.5 py-1.5 text-xs font-medium text-rose-500 hover:bg-rose-500/20"
+              >
+                {ttsLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                )}
+                {ttsLoading ? "Preparing voice…" : "Stop voice"}
+              </button>
+            ) : null}
+          </div>
         </div>
       </Card>
 
@@ -320,26 +416,56 @@ export function ResearchChat() {
           ) : conversations.length === 0 ? (
             <span className="px-1 py-2 text-xs text-secondary">Your saved conversations will appear here.</span>
           ) : conversations.map((conversation) => (
-            <div key={conversation.id} className={`flex max-w-72 shrink-0 items-center gap-1 rounded-xl border px-2 py-1 ${conversation.id === conversationId ? "border-accent-cyan bg-teal-500/10" : "border-border bg-surface-elevated"}`}>
-              <button type="button" onClick={() => openConversation(conversation)} disabled={loading} aria-current={conversation.id === conversationId ? "true" : undefined} title={conversation.title} className="flex min-w-0 items-center gap-1.5 py-1 text-left text-xs text-primary">
+            <div
+              key={conversation.id}
+              className={`flex max-w-72 shrink-0 items-center gap-1 rounded-xl border px-2 py-1 ${
+                conversation.id === conversationId
+                  ? "border-accent-cyan bg-teal-500/10"
+                  : "border-border bg-surface-elevated"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => openConversation(conversation)}
+                disabled={loading}
+                aria-current={conversation.id === conversationId ? "true" : undefined}
+                title={conversation.title}
+                className="flex min-w-0 items-center gap-1.5 py-1 text-left text-xs text-primary"
+              >
                 {conversation.pinned ? <Pin className="h-3 w-3 shrink-0 text-accent-cyan" aria-label="Pinned" /> : null}
                 <span className="truncate">{conversation.title}</span>
               </button>
-              <button type="button" onClick={() => void togglePinned(conversation)} aria-label={conversation.pinned ? "Unpin chat" : "Pin chat"} title={conversation.pinned ? "Unpin chat" : "Pin chat"} className="rounded p-1 text-secondary hover:text-accent-cyan"><Pin className="h-3.5 w-3.5" /></button>
-              <button type="button" onClick={() => void deleteConversation(conversation)} aria-label="Delete chat" title="Delete chat" className="rounded p-1 text-secondary hover:text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button
+                type="button"
+                onClick={() => void togglePinned(conversation)}
+                aria-label={conversation.pinned ? "Unpin chat" : "Pin chat"}
+                title={conversation.pinned ? "Unpin chat" : "Pin chat"}
+                className="rounded p-1 text-secondary hover:text-accent-cyan"
+              >
+                <Pin className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => void deleteConversation(conversation)}
+                aria-label="Delete chat"
+                title="Delete chat"
+                className="rounded p-1 text-secondary hover:text-rose-500"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
             </div>
           ))}
         </div>
       </Card>
 
       <Card className="flex-1 overflow-hidden p-0">
-        <div ref={scrollRef} className="h-full overflow-y-auto p-6">
+        <div ref={scrollRef} className="h-full overflow-y-auto p-4 sm:p-6">
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-6">
               <div className="text-center">
                 <Stethoscope className="mx-auto h-12 w-12 text-accent-cyan/40" aria-hidden="true" />
                 <p className="mt-4 text-sm text-secondary">
-                  Ask about clinical guidelines, differential diagnoses, drug interactions, or treatment protocols.
+                  Ask about clinical guidelines, darker skin presentation, drug interactions, or treatment protocols.
                 </p>
               </div>
               <div className="grid w-full max-w-2xl gap-2 sm:grid-cols-2">
@@ -357,46 +483,120 @@ export function ResearchChat() {
             </div>
           ) : (
             <div className="space-y-4">
-              {messages.map((msg, index) => (
-                <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div
-                    className={`max-w-[80%] rounded-2xl px-4 py-3 ${
-                      msg.role === "user"
-                        ? "bg-[var(--accent-primary)] text-white"
-                        : "border border-border bg-surface-elevated text-primary"
-                    }`}
-                  >
-                    {msg.role === "assistant" ? (
-                      <div className="prose prose-sm dark:prose-invert max-w-none">
-                        <ReactMarkdown
-                          components={{
-                            h1: ({ children }) => <h1 className="mb-2 mt-4 text-lg font-bold text-primary">{children}</h1>,
-                            h2: ({ children }) => <h2 className="mb-2 mt-4 text-base font-semibold text-primary">{children}</h2>,
-                            h3: ({ children }) => <h3 className="mb-1 mt-3 text-sm font-semibold text-accent-cyan">{children}</h3>,
-                            p: ({ children }) => <p className="mb-2 text-sm leading-relaxed text-primary">{children}</p>,
-                            ul: ({ children }) => <ul className="mb-2 list-inside list-disc space-y-1 text-sm text-primary">{children}</ul>,
-                            ol: ({ children }) => <ol className="mb-2 list-inside list-decimal space-y-1 text-sm text-primary">{children}</ol>,
-                            li: ({ children }) => <li className="text-sm text-primary">{children}</li>,
-                            strong: ({ children }) => <strong className="font-semibold text-primary">{children}</strong>,
-                            code: ({ children }) => <code className="rounded bg-[var(--bg-input)] px-1 py-0.5 text-xs text-accent-cyan">{children}</code>,
-                            blockquote: ({ children }) => <blockquote className="border-l-2 border-accent-cyan/40 pl-3 text-sm italic text-secondary">{children}</blockquote>,
-                          }}
-                        >
-                          {msg.content}
-                        </ReactMarkdown>
-                      </div>
-                    ) : (
-                      <p className="text-sm">{msg.content}</p>
-                    )}
+              {messages.map((msg, index) => {
+                const isMsgSpeaking = speakingMessageIdx === index && isSpeaking;
+                const isMsgLoadingVoice = speakingMessageIdx === index && ttsLoading;
+
+                return (
+                  <div key={index} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                    <div
+                      className={`max-w-[92%] sm:max-w-[82%] rounded-2xl px-4 py-3 ${
+                        msg.role === "user"
+                          ? "bg-[var(--accent-primary)] text-white"
+                          : "border border-border bg-surface-elevated text-primary"
+                      }`}
+                    >
+                      {msg.role === "assistant" ? (
+                        <div>
+                          <div className="prose prose-sm dark:prose-invert max-w-none">
+                            <ReactMarkdown
+                              components={{
+                                h1: ({ children }) => <h1 className="mb-2 mt-4 text-lg font-bold text-primary">{children}</h1>,
+                                h2: ({ children }) => <h2 className="mb-2 mt-4 text-base font-semibold text-primary">{children}</h2>,
+                                h3: ({ children }) => <h3 className="mb-1 mt-3 text-sm font-semibold text-accent-cyan">{children}</h3>,
+                                p: ({ children }) => <p className="mb-2 text-sm leading-relaxed text-primary">{children}</p>,
+                                ul: ({ children }) => <ul className="mb-2 list-inside list-disc space-y-1 text-sm text-primary">{children}</ul>,
+                                ol: ({ children }) => <ol className="mb-2 list-inside list-decimal space-y-1 text-sm text-primary">{children}</ol>,
+                                li: ({ children }) => <li className="text-sm text-primary">{children}</li>,
+                                strong: ({ children }) => <strong className="font-semibold text-primary">{children}</strong>,
+                                a: ({ href, children }) => (
+                                  <a
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-accent-cyan underline hover:opacity-80"
+                                  >
+                                    {children}
+                                  </a>
+                                ),
+                                code: ({ children }) => (
+                                  <code className="rounded bg-[var(--bg-input)] px-1 py-0.5 text-xs text-accent-cyan">{children}</code>
+                                ),
+                                blockquote: ({ children }) => (
+                                  <blockquote className="border-l-2 border-accent-cyan/40 pl-3 text-sm italic text-secondary">{children}</blockquote>
+                                ),
+                              }}
+                            >
+                              {msg.content}
+                            </ReactMarkdown>
+                          </div>
+
+                          {msg.sources && msg.sources.length > 0 ? (
+                            <div className="mt-3 border-t border-border/70 pt-2.5">
+                              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                                Verified Clinical Sources
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {msg.sources.map((src, sIdx) => (
+                                  <a
+                                    key={`${src.url}-${sIdx}`}
+                                    href={src.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium text-accent-cyan transition-colors hover:border-accent-cyan/60"
+                                  >
+                                    <span className="truncate max-w-[200px] sm:max-w-[260px]">{src.title}</span>
+                                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          ) : null}
+
+                          {ttsSupported ? (
+                            <div className="mt-2.5 flex items-center justify-end border-t border-border/50 pt-2">
+                              <button
+                                type="button"
+                                onClick={() => handleMessageSpeak(index, msg.content)}
+                                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                                  isMsgSpeaking || isMsgLoadingVoice
+                                    ? "bg-teal-500/15 text-accent-cyan"
+                                    : "text-secondary hover:bg-surface hover:text-accent-cyan"
+                                }`}
+                              >
+                                {isMsgLoadingVoice ? (
+                                  <>
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                    Synthesizing Nigerian voice…
+                                  </>
+                                ) : isMsgSpeaking ? (
+                                  <>
+                                    <Square className="h-3 w-3 fill-current" aria-hidden="true" />
+                                    Stop audio
+                                  </>
+                                ) : (
+                                  <>
+                                    <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Listen ({NIGERIAN_VOICE_PROFILES[voiceProfile].shortLabel})
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <p className="text-sm">{msg.content}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {loading ? (
                 <div className="flex justify-start">
                   <div className="rounded-2xl border border-border bg-surface-elevated px-4 py-3">
                     <div className="flex items-center gap-2 text-xs text-secondary">
                       <Loader2 className="h-4 w-4 animate-spin text-accent-cyan" aria-hidden="true" />
-                      <span>Gemini is preparing your answer…</span>
+                      <span>Searching clinical guidelines &amp; Dermatology KB…</span>
                     </div>
                   </div>
                 </div>
@@ -469,7 +669,6 @@ export function ResearchChat() {
                   </>
                 )}
               </div>
-
               {isListening ? (
                 <div className="flex items-center gap-2 shrink-0">
                   <button
@@ -501,7 +700,6 @@ export function ResearchChat() {
             onKeyDown={handleKeyDown}
             disabled={loading}
           />
-
           <div className="flex items-center justify-between border-t border-border px-3 py-2">
             <div className="flex items-center gap-1">
               <button
@@ -514,7 +712,6 @@ export function ResearchChat() {
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Photo</span>
               </button>
-
               {speechSupported ? (
                 <button
                   type="button"
@@ -539,23 +736,23 @@ export function ResearchChat() {
                   </span>
                 </button>
               ) : null}
-
               {ttsSupported ? (
                 <button
                   type="button"
                   onClick={toggleTts}
-                  aria-label={ttsEnabled ? "Disable voice readout" : "Enable voice readout"}
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                  title={ttsEnabled ? "Disable auto voice readout" : "Enable auto Nigerian voice readout"}
+                  aria-label={ttsEnabled ? "Disable auto voice readout" : "Enable auto voice readout"}
+                  className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors ${
                     ttsEnabled
                       ? "bg-teal-500/15 text-accent-cyan"
                       : "text-secondary hover:bg-surface hover:text-accent-cyan"
                   }`}
                 >
                   {ttsEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                  <span className="hidden sm:inline">{ttsEnabled ? "Auto-Voice On" : "Auto-Voice"}</span>
                 </button>
               ) : null}
             </div>
-
             <Button
               onClick={() => void sendMessage(undefined, selectedImage || undefined)}
               disabled={loading || isTranscribing || (!input.trim() && !selectedImage)}
@@ -567,7 +764,7 @@ export function ResearchChat() {
           </div>
         </div>
         <p className="mt-1.5 px-2 text-xs text-muted">
-          AI-generated summaries must be verified against primary sources. Press Enter to send, Shift+Enter for new line.
+          Grounded with Google Search &amp; Dermavant Dermatology KB. Verify dosing against primary prescribing references.
         </p>
       </div>
     </div>

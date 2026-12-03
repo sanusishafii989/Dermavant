@@ -1,4 +1,5 @@
 import knowledgeBase from "@/knowledge_base-1.json";
+
 export type KnowledgeChunk = {
   id: string;
   condition: string;
@@ -50,45 +51,75 @@ export function cosineSimilarity(vecA: number[], vecB: number[]): number {
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
+function stemClinicalTerm(word: string): string {
+  return word
+    .replace(/(ations?|ities|ments|nesses|ings|ous|ies|es|s)$/i, "")
+    .trim();
+}
+
 export function getKeywordFallbackContext(symptoms: string, topK = 3, sourceChunks?: KnowledgeChunk[]): string {
   const stopWords = new Set([
     "the", "and", "with", "have", "been", "that", "this", "from", "some",
     "like", "over", "skin", "rash", "for", "are", "was", "has", "not",
+    "what", "when", "where", "which", "how", "patient", "patients",
+    "latest", "guidelines", "treatment", "management", "between", "common",
+    "does", "should", "there", "could", "would", "please", "about",
   ]);
-  const words = symptoms
+  const rawWords = symptoms
     .toLowerCase()
-    .replace(/[^\w\s]/g, "")
+    .replace(/[^\w\s]/g, " ")
     .split(/\s+/)
     .filter((w) => w.length > 2 && !stopWords.has(w));
-
+  const words = Array.from(new Set(rawWords));
   if (words.length === 0) return "";
 
   const chunks = sourceChunks ?? normalizeKnowledgeBase(knowledgeBase);
   const scored = chunks.map((chunk) => {
     const condLower = chunk.condition.toLowerCase();
     const catLower = chunk.category.toLowerCase();
-    const fullText = `${condLower} ${catLower} ${chunk.text.toLowerCase()}`;
+    const bodyLower = chunk.text.toLowerCase();
+    const fullText = `${condLower} ${catLower} ${bodyLower}`;
     let score = 0;
+    let distinctHits = 0;
+
     for (const word of words) {
-      if (fullText.includes(word)) score += 1;
-      if (catLower.includes(word)) score += 2;
-      if (condLower.includes(word)) score += 3;
+      const stem = stemClinicalTerm(word);
+      const token = stem.length >= 4 ? stem : word;
+      let matched = false;
+
+      if (fullText.includes(word)) {
+        score += 2;
+        matched = true;
+      } else if (token !== word && fullText.includes(token)) {
+        score += 1;
+        matched = true;
+      }
+
+      if (catLower.includes(word) || (token !== word && catLower.includes(token))) {
+        score += 2;
+      }
+      if (condLower.includes(word) || (token !== word && condLower.includes(token))) {
+        score += 4;
+      }
+      if (matched) distinctHits += 1;
     }
+
+    if (distinctHits >= 2) {
+      score += distinctHits * 2;
+    }
+
     return { chunk, score };
   });
 
   scored.sort((a, b) => b.score - a.score);
   const selected = scored.filter((item) => item.score > 0).slice(0, topK);
   if (selected.length === 0) return "";
-
   return selected
     .map(({ chunk }) => `- **[${chunk.condition} — ${chunk.category}]**: ${chunk.text}`)
     .join("\n");
 }
 
 export async function getRelevantKnowledgeContext(symptoms: string, topK = 3): Promise<string> {
-  // Embedding the full reference set at runtime delayed the first consultation
-  // and embedding each prompt added another Gemini round trip. The bundled
-  // reference set is small enough to retrieve locally with no external call.
+  // Retrieve locally from the curated dermatology knowledge base with zero extra round trip.
   return getKeywordFallbackContext(symptoms, topK);
 }

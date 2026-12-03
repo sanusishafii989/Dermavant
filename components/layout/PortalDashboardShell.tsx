@@ -3,6 +3,7 @@ import { UserButton } from "@clerk/nextjs";
 import { NotificationBell } from "@/components/ui/NotificationBell";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Sidebar, type SidebarLink } from "@/components/ui/Sidebar";
+import { IncomingCallWatcher } from "@/components/calls/IncomingCallWatcher";
 
 export interface PortalDashboardShellProps {
   title: string;
@@ -18,6 +19,7 @@ export function PortalDashboardShell({
 }: PortalDashboardShellProps) {
   return (
     <div className="flex min-h-screen overflow-x-clip bg-primary">
+      <IncomingCallWatcher />
       <Sidebar
         title={title}
         links={links}
