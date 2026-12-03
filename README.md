@@ -38,6 +38,10 @@ Dermavant's AI and ML workflows depend exclusively on **free-tier Google tools**
 
 In the **Dermavant Vercel project**, create a **private** Blob store under **Storage** and connect it to the project. Vercel's current OIDC connection is supported by `@vercel/blob` and supplies short-lived credentials automatically; older token-based connections use `BLOB_READ_WRITE_TOKEN`. For local development, set up the store's supported credentials through the Vercel CLI (`vercel link`, then `vercel env pull`) and never commit secret values. Redeploy after connecting the store.
 
+### Video-call TURN relay
+
+Calls use Metered TURN credentials when configured, which helps on networks that block direct peer connections. Set the server-only `METERED_APP_NAME` and `METERED_API_KEY` variables in Vercel and local development. Use the credential-scoped API key for Metered's Get TURN Credentials endpoint; do not use a global account secret or expose either value with a `NEXT_PUBLIC_` prefix. Without these variables, calls fall back to STUN and may fail on restricted Wi-Fi.
+
 ---
 
 ## Getting Started

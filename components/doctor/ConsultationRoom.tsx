@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Video, Phone, MessageSquare, Mic, MicOff, VideoOff, PhoneOff, Send, Loader2, Pill, Plus, CheckCircle2 } from "lucide-react";
+import { Video, Phone, MessageSquare, Mic, MicOff, VideoOff, PhoneOff, Send, Loader2, Pill, Plus, CheckCircle2, RefreshCw } from "lucide-react";
 
 type Role = "doctor" | "patient";
 type SignalType = "offer" | "answer" | "ice" | "hangup";
@@ -53,6 +53,8 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
   const [callState, setCallState] = useState<CallState>("idle");
   const [callDuration, setCallDuration] = useState(0);
   const [roomError, setRoomError] = useState("");
+  const turnConfiguredRef = useRef(false);
+  const [relayWarning, setRelayWarning] = useState("");
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
   const [incomingCall, setIncomingCall] = useState(false);
@@ -63,6 +65,8 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const peerRef = useRef<RTCPeerConnection | null>(null);
+  const iceServersRef = useRef<RTCIceServer[]>([{ urls: "stun:stun.l.google.com:19302" }]);
+  const iceConfigLoadedRef = useRef(false);
   const callIdRef = useRef<string | null>(null);
   const seenSignalsRef = useRef(new Set<string>());
   const pendingOfferRef = useRef<RoomSignal | null>(null);
@@ -122,11 +126,30 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
     return stream;
   }, [type]);
 
+  const loadIceServers = useCallback(async (refresh = false) => {
+    if (refresh) iceConfigLoadedRef.current = false;
+    if (iceConfigLoadedRef.current) return;
+    iceConfigLoadedRef.current = true;
+    try {
+      const response = await fetch(`/api/appointments/${appointmentId}/ice-servers`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.ok || !Array.isArray(data.iceServers)) {
+        throw new Error(data.error || "Call relay configuration could not be loaded.");
+      }
+      iceServersRef.current = data.iceServers as RTCIceServer[];
+      const configured = data.configured === true;
+      turnConfiguredRef.current = configured;
+      setRelayWarning(configured ? "" : "TURN relay is not configured. Calls may fail on campus or restricted Wi-Fi.");
+    } catch (error) {
+      iceConfigLoadedRef.current = false;
+      turnConfiguredRef.current = false;
+      setRelayWarning(error instanceof Error ? error.message : "TURN relay configuration is unavailable. Calls may fail on restricted Wi-Fi.");
+    }
+  }, [appointmentId]);
+
   const createPeer = useCallback((callId: string, stream: MediaStream) => {
     peerRef.current?.close();
-    const peer = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-    });
+    const peer = new RTCPeerConnection({ iceServers: iceServersRef.current });
     callIdRef.current = callId;
     peer.onicecandidate = (event) => {
       if (!event.candidate) return;
@@ -142,7 +165,9 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
       if (peer.connectionState === "connected") setCallState("connected");
       if (peer.connectionState === "failed") {
         setCallState("error");
-        setRoomError("The call could not connect. Try again or switch networks.");
+        setRoomError(turnConfiguredRef.current
+          ? "The call could not connect through the relay. Retry the call or switch networks."
+          : "This network may block direct calls. Configure Metered TURN in Vercel, then retry the call.");
       }
       if (peer.connectionState === "disconnected") setCallState("waiting");
     };
@@ -245,6 +270,7 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
     setRoomError("");
     setCallState("preparing");
     try {
+      await loadIceServers();
       const stream = await getLocalMedia();
       setMicOn(true);
       if (role === "patient") {
@@ -270,6 +296,36 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
       localStreamRef.current?.getTracks().forEach((track) => track.stop());
       localStreamRef.current = null;
       setLocalStream(null);
+    }
+  };
+
+  const retryCall = async () => {
+    peerRef.current?.close();
+    peerRef.current = null;
+    setRemoteStream(null);
+    callIdRef.current = null;
+    pendingOfferRef.current = null;
+    pendingLocalIceRef.current = [];
+    pendingRemoteIceRef.current = [];
+    canSendIceRef.current = false;
+    setIncomingCall(false);
+    setRoomError("");
+    setCallDuration(0);
+    if (role === "patient") {
+      seenSignalsRef.current.clear();
+      await loadIceServers(true);
+      await startOrJoinCall();
+      return;
+    }
+    setReadyToAnswer(true);
+    setCallState("waiting");
+    try {
+      await loadIceServers(true);
+      await getLocalMedia();
+      if (pendingOfferRef.current) await acceptOffer(pendingOfferRef.current);
+    } catch (error) {
+      setCallState("error");
+      setRoomError(error instanceof Error ? error.message : "Could not prepare the call. Check microphone and camera permissions.");
     }
   };
 
@@ -395,7 +451,8 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
         </div>
       </Card>
 
-      {roomError ? <div role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{roomError}</div> : null}
+      {roomError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"><span>{roomError}</span>{callState === "error" && type !== "chat" ? <Button size="sm" variant="secondary" onClick={() => void retryCall()}><RefreshCw className="mr-1.5 h-4 w-4" />Retry call</Button> : null}</div> : null}
+      {relayWarning && callState === "error" && type !== "chat" ? <p className="text-xs text-secondary">{relayWarning}</p> : null}
 
       {role === "doctor" ? <Card className="shrink-0 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
