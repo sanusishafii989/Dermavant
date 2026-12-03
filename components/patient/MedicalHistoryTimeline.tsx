@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import { Activity, Calendar, FileText, Pill, Stethoscope, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
@@ -87,7 +89,7 @@ export function MedicalHistoryTimeline({ items }: MedicalHistoryTimelineProps) {
           {filteredItems.map((item) => (
             <div key={item.id} className="relative pl-14">
               {/* Timeline Indicator Node */}
-              <div className="absolute left-2.5 top-1.5 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-[var(--accent-cyan)]/40 bg-[var(--bg-secondary)] shadow-md">
+              <div className="absolute left-2.5 top-1.5 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-teal-500/40 bg-[var(--bg-secondary)] shadow-md">
                 {getCategoryIcon(item.category)}
               </div>
 
@@ -178,14 +180,22 @@ export function MedicalHistoryTimeline({ items }: MedicalHistoryTimelineProps) {
                     <span className="font-semibold text-[var(--accent-cyan)] uppercase tracking-wider text-[10px]">Prescribed Medications:</span>
                     <div className="mt-1.5 space-y-2">
                       {item.prescriptions.map((p, idx) => (
-                        <div key={idx} className="rounded-lg border border-cyan/20 bg-[var(--accent-cyan)]/5 p-3 text-xs">
+                        <div key={idx} className="rounded-lg border border-teal-500/20 bg-teal-500/5 p-3 text-xs">
                           <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
                             <span>{p.medication_name}</span>
                             <span className="text-[var(--accent-cyan)]">{p.dosage}</span>
                           </div>
-                          <p className="mt-1 text-[var(--text-secondary)]">
-                            {p.frequency} for {p.duration} {p.instructions ? `• ${p.instructions}` : ""}
-                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[var(--text-secondary)]">
+                              {p.frequency} for {p.duration} {p.instructions ? `• ${p.instructions}` : ""}
+                            </p>
+                            <Link
+                              href={`/patient/pharmacy?q=${encodeURIComponent(p.medication_name)}`}
+                              className="font-semibold text-[var(--accent-cyan)] hover:underline"
+                            >
+                              Order in E-Pharmacy →
+                            </Link>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -194,7 +204,7 @@ export function MedicalHistoryTimeline({ items }: MedicalHistoryTimelineProps) {
 
                 {/* Recommendation */}
                 {item.recommendation && (
-                  <div className="mt-3 rounded-lg border border-gold/20 bg-gold/5 p-3 text-xs text-[var(--accent-gold)]/90">
+                  <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs text-[var(--accent-gold)]/90">
                     <div className="flex items-center gap-1.5 font-semibold">
                       <AlertCircle className="h-4 w-4 text-[var(--accent-gold)]" />
                       <span>Recommendation</span>

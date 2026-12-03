@@ -98,7 +98,7 @@ export function SupportPanel() {
       <Card>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
               <Headphones className="h-6 w-6" />
             </div>
             <div>

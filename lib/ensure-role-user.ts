@@ -86,7 +86,7 @@ export async function ensureKycRoleUser(expectedRole?: KycRole) {
   if (metadataRole === "doctor") {
     await Doctor.updateOne(
       { user_id: user._id as any } as any,
-      { $setOnInsert: { license_number: "PENDING", specialization: "General Practice" } },
+      { $setOnInsert: { license_number: "PENDING", specialization: "General Practice", consultation_fee: 5000 } },
       { upsert: true, setDefaultsOnInsert: true },
     );
   } else {

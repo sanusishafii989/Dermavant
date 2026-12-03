@@ -45,6 +45,7 @@ function getLagosDateTime(now = new Date()) {
 
 export function BookingWizard({ patientName }: { patientName: string }) {
   const [specialization, setSpecialization] = useState("all");
+  const [preferredDoctorId, setPreferredDoctorId] = useState("");
   const [specializations, setSpecializations] = useState<string[]>([]);
   const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
   const [selectedDoctorId, setSelectedDoctorId] = useState<string>("");
@@ -57,6 +58,14 @@ export function BookingWizard({ patientName }: { patientName: string }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [appointmentId, setAppointmentId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlDoc = params.get("doctor")?.trim();
+    const urlSpec = params.get("specialization")?.trim();
+    if (urlDoc) setPreferredDoctorId(urlDoc);
+    if (urlSpec) setSpecialization(urlSpec);
+  }, []);
 
   useEffect(() => {
     const loadDoctors = async () => {
@@ -103,10 +112,16 @@ export function BookingWizard({ patientName }: { patientName: string }) {
   }, [specialization]);
 
   useEffect(() => {
-    if (doctors.length > 0 && !selectedDoctorId) {
+    if (doctors.length === 0) return;
+    if (preferredDoctorId && doctors.some((d) => d.id === preferredDoctorId)) {
+      setSelectedDoctorId(preferredDoctorId);
+      setPreferredDoctorId("");
+      return;
+    }
+    if (!selectedDoctorId) {
       setSelectedDoctorId(doctors[0].id);
     }
-  }, [doctors, selectedDoctorId]);
+  }, [doctors, preferredDoctorId, selectedDoctorId]);
 
   const filteredDoctors = useMemo(() => {
     if (specialization === "all") return doctors;
@@ -183,11 +198,14 @@ export function BookingWizard({ patientName }: { patientName: string }) {
       });
 
       const paymentContentType = paymentResponse.headers.get("content-type") || "";
-      if (paymentResponse.redirected || !paymentResponse.ok || !paymentContentType.includes("application/json")) {
+      if (paymentResponse.redirected || !paymentContentType.includes("application/json")) {
         throw new Error("Unable to start payment. Please try again.");
       }
 
       const paymentPayload = await paymentResponse.json();
+      if (!paymentResponse.ok || !paymentPayload.ok) {
+        throw new Error(paymentPayload.details || paymentPayload.error || "Unable to start payment. Please try again.");
+      }
       if (!paymentPayload.ok) {
         throw new Error(paymentPayload.details || paymentPayload.error || "Payment initialization failed");
       }
@@ -250,7 +268,13 @@ export function BookingWizard({ patientName }: { patientName: string }) {
           ))}
         </div>
 
-        {isLoading ? <p className="mt-4 text-sm text-[var(--text-secondary)]">Loading specialist directory…</p> : null}
+        {isLoading ? (
+          <p className="mt-4 text-sm text-[var(--text-secondary)]">Loading specialist directory…</p>
+        ) : filteredDoctors.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg-input)] p-4 text-sm text-[var(--text-secondary)]">
+            No verified doctors found for this specialty yet. Specialists appear here as soon as their license verification is approved.
+          </div>
+        ) : null}
 
         <div className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
@@ -289,8 +313,8 @@ export function BookingWizard({ patientName }: { patientName: string }) {
                     onClick={() => setConsultationType(opt.value as "video" | "voice" | "chat")}
                     className={`flex flex-col items-center gap-1 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors ${
                       consultationType === opt.value
-                        ? "border-[var(--accent-cyan)] bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]"
-                        : "border-[var(--border)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-[var(--accent-cyan)]/40"
+                        ? "border-[var(--accent-cyan)] bg-teal-500/10 text-[var(--accent-cyan)]"
+                        : "border-[var(--border)] bg-[var(--bg-input)] text-[var(--text-secondary)] hover:border-teal-500/40"
                     }`}
                   >
                     {opt.icon}
@@ -339,13 +363,13 @@ export function BookingWizard({ patientName }: { patientName: string }) {
         </div>
 
         {feedback ? (
-          <div className="mt-4 rounded-2xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 px-4 py-3 text-sm text-[var(--text-primary)]">
+          <div className="mt-4 rounded-2xl border border-teal-500/30 bg-teal-500/10 px-4 py-3 text-sm text-[var(--text-primary)]">
             {feedback}
           </div>
         ) : null}
 
         {appointmentId ? (
-          <div className="mt-4 rounded-2xl border border-gold/30 bg-[var(--accent-gold)]/10 px-4 py-3 text-sm text-[var(--text-primary)]">
+          <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-[var(--text-primary)]">
             Appointment created successfully. MongoDB appointment record stored with payment status pending.
           </div>
         ) : null}

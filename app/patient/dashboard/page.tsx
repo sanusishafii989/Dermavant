@@ -96,7 +96,7 @@ export default async function PatientDashboardPage() {
       links={patientNavLinks}
       primaryAction={primaryAction}
     >
-      <div className="space-y-8 max-w-5xl mx-auto">
+      <div className="space-y-5 sm:space-y-8 max-w-5xl mx-auto">
         <PageHeader 
           title={`Welcome, ${fullName}`}
           description="Manage your health, appointments, and prescriptions from one secure location."
@@ -121,12 +121,12 @@ export default async function PatientDashboardPage() {
             variant="info" 
             title="You're up to date"
             description="You don't have any upcoming appointments. If you're feeling unwell, try our AI Consultation for instant triage."
-            className="mb-8"
+            className="mb-0"
           />
         )}
 
-        <div className="grid gap-6 md:grid-cols-4">
-          <Card className="col-span-1 md:col-span-3 bg-surface border-border flex flex-col justify-center items-start p-6 sm:p-8">
+        <div className="grid gap-4 sm:gap-6 md:grid-cols-4">
+          <Card className="col-span-1 md:col-span-3 bg-surface border-border flex flex-col justify-center items-start p-5 sm:p-8">
             <Badge variant="cyan" className="mb-4">Guided Triage</Badge>
             <h3 className="text-2xl font-semibold mb-2">Feeling Unwell?</h3>
             <p className="text-secondary mb-6 max-w-lg">
@@ -151,14 +151,14 @@ export default async function PatientDashboardPage() {
           </Card>
         </div>
 
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-5 sm:gap-8 md:grid-cols-2">
           {/* Quick Links Group */}
           <div className="space-y-4">
             <SectionHeader title="Quick Actions" />
             <div className="grid grid-cols-2 gap-4">
               <Link href="/patient/dashboard/book-specialist">
-                <Card hover className="h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-                  <div className="p-3 bg-accent-gold/10 text-accent-gold rounded-full">
+                <Card hover className="h-full flex flex-col items-center justify-center p-4 sm:p-6 text-center gap-2.5 sm:gap-3">
+                  <div className="p-3 bg-amber-500/15 text-accent-gold rounded-full">
                     <Calendar className="h-6 w-6" />
                   </div>
                   <div className="font-medium">Book Specialist</div>
@@ -166,7 +166,7 @@ export default async function PatientDashboardPage() {
               </Link>
               <Link href="/patient/pharmacy">
                 <Card hover className="h-full flex flex-col items-center justify-center p-6 text-center gap-3">
-                  <div className="p-3 bg-accent-cyan/10 text-accent-cyan rounded-full">
+                  <div className="p-3 bg-teal-500/15 text-accent-cyan rounded-full">
                     <Package className="h-6 w-6" />
                   </div>
                   <div className="font-medium">Pharmacy</div>

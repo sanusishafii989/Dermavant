@@ -38,7 +38,7 @@ export function StatCard({
           {subtitle && <p className="mt-1 text-xs text-secondary">{subtitle}</p>}
         </div>
         {icon && (
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent-cyan/10 text-accent-cyan border border-accent-cyan/20">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan border border-teal-500/20">
             {icon}
           </div>
         )}

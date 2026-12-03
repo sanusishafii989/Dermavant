@@ -68,7 +68,7 @@ export default function AdminSupportPage() {
               size="sm"
               onClick={fetchTickets}
               disabled={loading}
-              className="text-accent-cyan hover:bg-accent-cyan/10"
+              className="text-accent-cyan hover:bg-teal-500/10"
             >
               <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh Inbox
             </Button>

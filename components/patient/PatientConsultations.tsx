@@ -103,7 +103,7 @@ export function PatientConsultations() {
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
                         {TYPE_ICONS[apt.type] || <Video className="h-4 w-4" />}
                       </div>
                       <div>

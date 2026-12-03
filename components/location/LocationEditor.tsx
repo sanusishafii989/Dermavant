@@ -210,7 +210,7 @@ export function LocationEditor({
           <p className="text-xs uppercase tracking-[0.18em] text-[var(--accent-cyan)]">Location</p>
           <h2 className="mt-2 text-2xl font-bold text-[var(--text-primary)]">{title}</h2>
         </div>
-        <div className="rounded-full border border-[var(--accent-cyan)]/40 bg-[var(--accent-cyan)]/10 px-3 py-1 text-xs text-[var(--accent-cyan)]">
+        <div className="rounded-full border border-teal-500/40 bg-teal-500/10 px-3 py-1 text-xs text-[var(--accent-cyan)]">
           Live map pin
         </div>
       </div>

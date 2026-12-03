@@ -38,7 +38,7 @@ const DoctorSchema = new Schema(
     hospital: { type: String },
     address: { type: String, default: "" },
     experience: { type: Number, default: 0 },
-    consultation_fee: { type: Number, default: 500000 },
+    consultation_fee: { type: Number, default: 5000 },
     rating: { type: Number, default: 0 },
     bio: { type: String },
     status: {

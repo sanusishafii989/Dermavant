@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { ShoppingBag, Store, Package, Calendar, ChevronDown, ChevronUp } from "lucide-react";
+import { ShoppingBag, Store, Package, Calendar, ChevronDown, ChevronUp, QrCode } from "lucide-react";
+import { QrVerifyModal } from "@/components/pharmacy/QrVerifyModal";
 
 interface OrderItem {
   medicine_id: string;
@@ -43,6 +44,7 @@ export function PatientOrders() {
   const [orders, setOrders] = useState<PatientOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [verifyItem, setVerifyItem] = useState<{ medicineId: string; name: string } | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -88,7 +90,7 @@ export function PatientOrders() {
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="flex-1 space-y-2">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
                       <Store className="h-5 w-5" />
                     </div>
                     <div>
@@ -118,7 +120,16 @@ export function PatientOrders() {
                               <span className="text-[var(--text-primary)]">{item.name}</span>
                               <span className="text-[var(--text-muted)]">x{item.qty}</span>
                             </div>
-                            <span className="text-[var(--text-secondary)]">₦{(item.unit_price * item.qty).toLocaleString()}</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setVerifyItem({ medicineId: String(item.medicine_id), name: item.name })}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] px-2 py-1 text-[11px] font-medium text-[var(--accent-cyan)] hover:bg-teal-500/10"
+                              >
+                                <QrCode className="h-3 w-3" /> Verify QR
+                              </button>
+                              <span className="text-[var(--text-secondary)]">₦{(item.unit_price * item.qty).toLocaleString()}</span>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -145,6 +156,13 @@ export function PatientOrders() {
           );
         })}
       </div>
+
+      <QrVerifyModal
+        open={!!verifyItem}
+        onClose={() => setVerifyItem(null)}
+        initialMedicineId={verifyItem?.medicineId || ""}
+        medicineName={verifyItem?.name}
+      />
     </div>
   );
 }

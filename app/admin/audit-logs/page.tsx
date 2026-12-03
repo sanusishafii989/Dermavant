@@ -76,7 +76,7 @@ export default function AdminAuditLogsPage() {
             size="sm"
             onClick={fetchLogs}
             disabled={loading}
-            className="text-accent-cyan hover:bg-accent-cyan/10 self-start sm:self-auto"
+            className="text-accent-cyan hover:bg-teal-500/10 self-start sm:self-auto"
           >
             <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh Logs
           </Button>
@@ -258,7 +258,7 @@ export default function AdminAuditLogsPage() {
                       {/* Expandable JSON Metadata Inspector */}
                       {expandedId === log._id && (
                         <TableRow className="bg-surface-elevated/50 hover:bg-surface-elevated/50">
-                          <TableCell colSpan={6} className="p-4 border-t border-b border-accent-cyan/20">
+                          <TableCell colSpan={6} className="p-4 border-t border-b border-teal-500/20">
                             <div className="rounded-xl bg-surface p-4 border border-border space-y-2">
                               <div className="flex items-center justify-between text-xs text-accent-cyan font-mono">
                                 <span className="flex items-center gap-1.5">

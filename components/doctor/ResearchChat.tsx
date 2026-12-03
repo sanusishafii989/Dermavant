@@ -275,7 +275,7 @@ export function ResearchChat() {
       <Card className="shrink-0 p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-cyan/10 text-accent-cyan">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan">
               <Stethoscope className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -320,7 +320,7 @@ export function ResearchChat() {
           ) : conversations.length === 0 ? (
             <span className="px-1 py-2 text-xs text-secondary">Your saved conversations will appear here.</span>
           ) : conversations.map((conversation) => (
-            <div key={conversation.id} className={`flex max-w-72 shrink-0 items-center gap-1 rounded-xl border px-2 py-1 ${conversation.id === conversationId ? "border-accent-cyan bg-accent-cyan/10" : "border-border bg-surface-elevated"}`}>
+            <div key={conversation.id} className={`flex max-w-72 shrink-0 items-center gap-1 rounded-xl border px-2 py-1 ${conversation.id === conversationId ? "border-accent-cyan bg-teal-500/10" : "border-border bg-surface-elevated"}`}>
               <button type="button" onClick={() => openConversation(conversation)} disabled={loading} aria-current={conversation.id === conversationId ? "true" : undefined} title={conversation.title} className="flex min-w-0 items-center gap-1.5 py-1 text-left text-xs text-primary">
                 {conversation.pinned ? <Pin className="h-3 w-3 shrink-0 text-accent-cyan" aria-label="Pinned" /> : null}
                 <span className="truncate">{conversation.title}</span>

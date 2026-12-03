@@ -106,7 +106,7 @@ export function PharmacyWalletClient({
       <Card className="bg-gradient-to-br from-[var(--bg-secondary)]/60 to-[var(--accent-cyan)]/10">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/15 text-[var(--accent-cyan)]">
               <TrendingUp className="h-8 w-8" />
             </div>
             <div>
@@ -123,9 +123,9 @@ export function PharmacyWalletClient({
       </Card>
 
       {/* Commission info */}
-      <Card className="border border-[var(--accent-cyan)]/25 bg-[var(--accent-cyan)]/5">
+      <Card className="border border-teal-500/25 bg-teal-500/5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
             <Percent className="h-5 w-5" />
           </div>
           <div>
@@ -173,7 +173,7 @@ export function PharmacyWalletClient({
         </Card>
         <Card className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
               <Package className="h-5 w-5" />
             </div>
             <div>
@@ -184,7 +184,7 @@ export function PharmacyWalletClient({
         </Card>
         <Card className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-[var(--accent-gold)]">
               <Package className="h-5 w-5" />
             </div>
             <div>
@@ -210,7 +210,7 @@ export function PharmacyWalletClient({
               return (
                 <div key={w.id} className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-[var(--accent-gold)]">
                       <ArrowDownToLine className="h-4 w-4" />
                     </div>
                     <div>
@@ -240,7 +240,7 @@ export function PharmacyWalletClient({
             {initialTransactions.map((tx) => (
               <div key={tx._id} className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-[var(--accent-gold)]">
                     <TrendingUp className="h-4 w-4" />
                   </div>
                   <div>
@@ -262,7 +262,7 @@ export function PharmacyWalletClient({
       <Modal open={showWithdrawModal} onClose={() => setShowWithdrawModal(false)} title="Request withdrawal">
         <form onSubmit={handleWithdraw} className="space-y-4">
           {error ? <p className="text-sm text-rose-400">{error}</p> : null}
-          <div className="rounded-2xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/5 p-3 text-sm text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-teal-500/30 bg-teal-500/5 p-3 text-sm text-[var(--text-secondary)]">
             Available balance: <span className="font-semibold text-[var(--accent-cyan)]">₦{balance.toLocaleString()}</span>
           </div>
           <Input label="Amount (₦)" type="number" placeholder="e.g. 50000" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />

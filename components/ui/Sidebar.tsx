@@ -11,6 +11,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 export interface SidebarLink {
   href: string;
   label: string;
+  mobileLabel?: string;
   icon?: ReactNode;
 }
 
@@ -40,12 +41,10 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  // Close mobile drawer on route change
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
 
-  // Prevent body scroll when mobile drawer is open
   useEffect(() => {
     if (mobileOpen) {
       document.body.style.overflow = "hidden";
@@ -59,8 +58,15 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
 
   const sidebarWidth = collapsed ? "w-16" : "w-64";
 
+  const isActive = (href: string) => {
+    if (href === "/patient/dashboard" || href === "/doctor/dashboard" || href === "/pharmacy/dashboard" || href === "/admin/dashboard") {
+      return pathname === href;
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   const navLinks = links.map((link) => {
-    const isActive = pathname === link.href || !!pathname?.startsWith(`${link.href}/`);
+    const active = isActive(link.href);
     return (
       <Link
         key={link.href}
@@ -69,8 +75,8 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
         className={cn(
           "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
           collapsed && "justify-center px-0",
-          isActive
-            ? "bg-accent-cyan/15 text-accent-cyan"
+          active
+            ? "bg-teal-500/15 text-accent-cyan font-semibold"
             : "text-secondary hover:bg-surface-elevated hover:text-primary"
         )}
       >
@@ -92,7 +98,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
             width={130}
             height={26}
             priority
-            className="dark:block hidden"
+            className="h-6 w-auto dark:block hidden"
           />
           <Image
             src="/logo-light.svg"
@@ -100,11 +106,11 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
             width={130}
             height={26}
             priority
-            className="dark:hidden block"
+            className="h-6 w-auto dark:hidden block"
           />
         </>
       ) : (
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-cyan/15 text-accent-cyan">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/15 text-accent-cyan">
           <svg viewBox="0 0 48 48" className="h-6 w-6">
             <polygon points="24,4 42,14 42,34 24,44 6,34 6,14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
             <rect x="17" y="14" width="14" height="20" rx="2" fill="currentColor" />
@@ -128,41 +134,38 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
     </div>
   );
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  // Keep the dock focused on the most common actions. Everything else remains
-  // one tap away in the full-screen menu.
   const primaryMobileLinks = links.slice(0, 4);
 
-  // Mobile: drawer overlay
   if (isMobile) {
     return (
       <>
-        {/* Mobile app bar */}
-        <header className="fixed left-0 right-0 top-0 z-40 flex min-h-[4.5rem] items-center justify-between border-b border-border bg-background/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] md:hidden">
+        {/* Mobile frosted-glass app bar */}
+        <header className="glass-bar fixed left-0 right-0 top-0 z-40 flex h-[calc(3.65rem+env(safe-area-inset-top))] items-center justify-between gap-2 border-b border-border px-3.5 pt-[env(safe-area-inset-top)] shadow-sm md:hidden">
           <button
+            type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-2xl border border-border bg-surface text-secondary active:scale-95"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-secondary transition-transform active:scale-95"
             aria-label="Open menu"
           >
             <Menu className="h-5 w-5" />
           </button>
-          <div className="min-w-0 flex-1 px-3">
-            <p className="truncate text-sm font-semibold text-primary">{title}</p>
-            <p className="text-[11px] font-medium text-accent-cyan">Dermavant</p>
+          <div className="min-w-0 flex-1 px-1.5">
+            <p className="truncate text-sm font-semibold leading-tight text-primary">{title}</p>
+            <p className="text-[11px] font-medium leading-tight text-accent-cyan">Dermavant</p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {mobileHeaderActions}
           </div>
         </header>
 
-        {/* Mobile drawer */}
+        {/* Mobile frosted drawer */}
         {mobileOpen ? (
           <div className="fixed inset-0 z-50 md:hidden">
             <div
-              className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+              className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
               onClick={() => setMobileOpen(false)}
             />
-            <aside className="absolute left-0 top-0 flex h-full w-[min(19rem,86vw)] flex-col border-r border-border bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-left">
+            <aside className="glass-drawer absolute left-0 top-0 flex h-full w-[min(19rem,86vw)] flex-col border-r border-border p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
               <div className="mb-6 flex items-center justify-between">
                 <Image
                   src="/logo.svg"
@@ -170,7 +173,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
                   width={130}
                   height={26}
                   priority
-                  className="dark:block hidden"
+                  className="h-6 w-auto dark:block hidden"
                 />
                 <Image
                   src="/logo-light.svg"
@@ -178,11 +181,12 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
                   width={130}
                   height={26}
                   priority
-                  className="dark:hidden block"
+                  className="h-6 w-auto dark:hidden block"
                 />
                 <button
+                  type="button"
                   onClick={() => setMobileOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-secondary hover:bg-surface-elevated"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-border text-secondary hover:bg-surface-elevated"
                   aria-label="Close menu"
                 >
                   <X className="h-5 w-5" />
@@ -196,26 +200,33 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
           </div>
         ) : null}
 
-        <nav aria-label="Primary navigation" className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-border bg-surface px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
-          {primaryMobileLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-medium transition-colors",
-                isActive(link.href)
-                  ? "bg-accent-cyan/12 text-accent-cyan"
-                  : "text-muted active:bg-surface-elevated"
-              )}
-            >
-              <span className="flex h-5 w-5 items-center justify-center">{link.icon}</span>
-              <span className="max-w-full truncate px-1">{link.label}</span>
-            </Link>
-          ))}
+        {/* Mobile frosted bottom tab dock */}
+        <nav
+          aria-label="Primary navigation"
+          className="glass-dock fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 gap-0.5 border-t border-border px-1.5 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 shadow-lg md:hidden"
+        >
+          {primaryMobileLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium transition-colors",
+                  active
+                    ? "bg-teal-500/15 text-accent-cyan font-semibold"
+                    : "text-muted active:bg-surface-elevated"
+                )}
+              >
+                <span className="flex h-5 w-5 items-center justify-center">{link.icon}</span>
+                <span className="max-w-full truncate">{link.mobileLabel || link.label}</span>
+              </Link>
+            );
+          })}
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-medium text-muted active:bg-surface-elevated"
+            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] font-medium text-muted active:bg-surface-elevated"
             aria-label="Open more navigation options"
           >
             <Menu className="h-5 w-5" />
@@ -226,7 +237,6 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
     );
   }
 
-  // Desktop: collapsible sidebar
   return (
     <aside
       className={cn(
@@ -241,12 +251,10 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
         {navLinks}
       </nav>
 
-      {/* Collapse toggle */}
       <button
+        type="button"
         onClick={() => setCollapsed(!collapsed)}
-        className={cn(
-          "mb-2 flex items-center justify-center rounded-lg border border-border py-2 text-secondary transition-colors hover:bg-surface-elevated hover:text-accent-cyan",
-        )}
+        className="mb-2 flex items-center justify-center rounded-lg border border-border py-2 text-secondary transition-colors hover:bg-surface-elevated hover:text-accent-cyan"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")} />

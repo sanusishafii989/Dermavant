@@ -212,7 +212,7 @@ export default function HomePage() {
             {/* Feature 1: Multimodal AI Triage */}
             <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
               <div>
-                <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent-cyan/10 text-accent-cyan">
+                <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan">
                   <Brain className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h3 className="text-2xl font-bold text-primary md:text-3xl">
@@ -259,7 +259,7 @@ export default function HomePage() {
                         Persistent itchy red patch on forearm for 3 days after new soap exposure.
                       </p>
                     </div>
-                    <div className="rounded-xl border border-accent-cyan/25 bg-accent-cyan/10 p-3.5 text-sm text-primary">
+                    <div className="rounded-xl border border-accent-cyan/25 bg-teal-500/10 p-3.5 text-sm text-primary">
                       <p className="text-xs font-semibold text-accent-cyan">
                         Preliminary Triage Impression
                       </p>
@@ -319,7 +319,7 @@ export default function HomePage() {
               </div>
 
               <div className="order-1 lg:order-2">
-                <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-accent-gold/10 text-accent-gold">
+                <div className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500/10 text-accent-gold">
                   <Stethoscope className="h-6 w-6" aria-hidden="true" />
                 </div>
                 <h3 className="text-2xl font-bold text-primary md:text-3xl">
@@ -461,7 +461,7 @@ export default function HomePage() {
           <div className="grid gap-8 md:grid-cols-2">
             <div className="space-y-5">
               <Card className="flex items-center gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-cyan/10 text-accent-cyan">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan">
                   <Mail className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
@@ -471,7 +471,7 @@ export default function HomePage() {
               </Card>
 
               <Card className="flex items-center gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-gold/10 text-accent-gold">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-accent-gold">
                   <Phone className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
@@ -481,7 +481,7 @@ export default function HomePage() {
               </Card>
 
               <Card className="flex items-center gap-4">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-cyan/10 text-accent-cyan">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/10 text-accent-cyan">
                   <LocationIcon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">

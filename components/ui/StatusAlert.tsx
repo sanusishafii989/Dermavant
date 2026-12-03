@@ -21,10 +21,10 @@ export function StatusAlert({ title, description, variant = "info", className, o
   }[variant];
 
   const variantStyles = {
-    success: "bg-success-bg text-success-text border-success-text/20",
-    warning: "bg-warning-bg text-warning-text border-warning-text/20",
-    danger: "bg-danger-bg text-danger-text border-danger-text/20",
-    info: "bg-info-bg text-info-text border-info-text/20",
+    success: "bg-success-bg text-success-text border-emerald-500/25",
+    warning: "bg-warning-bg text-warning-text border-amber-500/25",
+    danger: "bg-danger-bg text-danger-text border-rose-500/25",
+    info: "bg-info-bg text-info-text border-sky-500/25",
   }[variant];
 
   const iconStyles = {
@@ -35,20 +35,21 @@ export function StatusAlert({ title, description, variant = "info", className, o
   }[variant];
 
   return (
-    <div className={twMerge("relative w-full rounded-lg border p-4 flex gap-3", variantStyles, className)}>
-      <Icon className={twMerge("h-5 w-5 shrink-0", iconStyles)} />
-      <div className="flex-1">
-        <h5 className="font-medium leading-none tracking-tight">{title}</h5>
+    <div className={twMerge("relative flex w-full gap-3 rounded-xl border p-4", variantStyles, className)}>
+      <Icon className={twMerge("mt-0.5 h-5 w-5 shrink-0", iconStyles)} />
+      <div className="min-w-0 flex-1">
+        <h5 className="font-medium leading-snug tracking-tight">{title}</h5>
         {description && (
-          <div className="mt-2 text-sm leading-relaxed opacity-90">
+          <div className="mt-1.5 text-sm leading-relaxed opacity-90">
             {description}
           </div>
         )}
       </div>
       {onDismiss && (
         <button
+          type="button"
           onClick={onDismiss}
-          className="absolute right-4 top-4 rounded-md opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+          className="absolute right-3 top-3 rounded-md p-1 opacity-70 transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-teal-500/30"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Close alert</span>

@@ -10,8 +10,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <select
         className={twMerge(
-          "flex h-10 w-full items-center justify-between rounded-md border border-input bg-input text-primary px-3 py-2 text-sm transition-colors placeholder:text-muted focus:outline-none focus:border-accent-cyan focus:ring-2 focus:ring-accent-cyan/25 disabled:cursor-not-allowed disabled:opacity-50",
-          error ? "border-danger focus:ring-danger" : "border-border",
+          "flex h-10 w-full items-center justify-between rounded-xl border border-input bg-input px-3 py-2 text-sm text-primary transition-colors placeholder:text-muted focus:border-accent-cyan focus:outline-none focus:ring-2 focus:ring-teal-500/25 disabled:cursor-not-allowed disabled:opacity-50",
+          error ? "border-danger focus:ring-rose-500/25" : "border-border",
           className
         )}
         ref={ref}

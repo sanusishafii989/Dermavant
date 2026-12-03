@@ -34,7 +34,7 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
 
   if (src) {
     return (
-      <div className={cn("rounded-full overflow-hidden", sizeStyles[size], className)}>
+      <div className={cn("overflow-hidden rounded-full", sizeStyles[size], className)}>
         <Image
           src={src as string}
           alt={name}
@@ -51,7 +51,7 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
     <div
       aria-label={name}
       className={cn(
-        "inline-flex items-center justify-center rounded-full bg-[var(--accent-cyan)]/15 font-semibold text-[var(--accent-cyan)]",
+        "inline-flex items-center justify-center rounded-full bg-teal-500/15 font-semibold text-accent-cyan",
         sizeStyles[size],
         className
       )}

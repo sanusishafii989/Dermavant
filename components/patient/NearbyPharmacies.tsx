@@ -65,7 +65,7 @@ export function NearbyPharmacies() {
             <Card key={p._id} hover className="space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500/10 text-[var(--accent-cyan)]">
                     <Store className="h-6 w-6" />
                   </div>
                   <div>

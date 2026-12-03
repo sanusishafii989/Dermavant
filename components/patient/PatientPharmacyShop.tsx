@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { QrCode } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
+import { QrVerifyModal } from "@/components/pharmacy/QrVerifyModal";
 
 export type MedicineItem = {
   _id: string;
@@ -23,8 +25,8 @@ export type MedicineItem = {
 
 export default function PatientPharmacyShop() {
   const [query, setQuery] = useState("");
+  const [queryReady, setQueryReady] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState("");
-  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
   const [walletBalance, setWalletBalance] = useState(0);
   const [payWithWallet, setPayWithWallet] = useState(false);
   const [fulfillmentType, setFulfillmentType] = useState<"delivery" | "pickup">("delivery");
@@ -33,9 +35,16 @@ export default function PatientPharmacyShop() {
   const [loading, setLoading] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
+  const [pendingSwitchItem, setPendingSwitchItem] = useState<MedicineItem | null>(null);
+  const [verifyTarget, setVerifyTarget] = useState<{ open: boolean; code?: string; medicineId?: string; name?: string }>({ open: false });
 
   useEffect(() => {
-    // Load patient's saved address and wallet balance
+    const urlQuery = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (urlQuery) {
+      setQuery(urlQuery);
+    }
+    setQueryReady(true);
+
     const loadProfile = async () => {
       try {
         const res = await fetch("/api/patient/wallet");
@@ -51,7 +60,10 @@ export default function PatientPharmacyShop() {
       } catch {}
     };
     void loadProfile();
+  }, []);
 
+  useEffect(() => {
+    if (!queryReady) return;
     const fetchItems = async () => {
       setLoading(true);
       try {
@@ -64,7 +76,7 @@ export default function PatientPharmacyShop() {
         } else {
           setError(data.error || "Unable to load medicines.");
         }
-      } catch (error) {
+      } catch {
         setError("Unable to load medicines.");
       } finally {
         setLoading(false);
@@ -72,7 +84,7 @@ export default function PatientPharmacyShop() {
     };
 
     void fetchItems();
-  }, [query]);
+  }, [query, queryReady]);
 
   const cartItems = useMemo(
     () =>
@@ -88,11 +100,25 @@ export default function PatientPharmacyShop() {
 
   const total = cartItems.reduce((sum, entry) => sum + entry.subtotal, 0);
 
-  const addToCart = (itemId: string) => {
+  const addToCart = (candidate: MedicineItem) => {
+    const activePartnerId = cartItems[0]?.item.partner_id;
+    if (activePartnerId && candidate.partner_id && activePartnerId !== candidate.partner_id) {
+      setPendingSwitchItem(candidate);
+      return;
+    }
+    setPendingSwitchItem(null);
+    setError("");
     setCart((current) => ({
       ...current,
-      [itemId]: (current[itemId] || 0) + 1,
+      [candidate.medicine_id]: (current[candidate.medicine_id] || 0) + 1,
     }));
+  };
+
+  const confirmSwitchPharmacy = () => {
+    if (!pendingSwitchItem) return;
+    setCart({ [pendingSwitchItem.medicine_id]: 1 });
+    setPendingSwitchItem(null);
+    setError("");
   };
 
   const removeFromCart = (itemId: string) => {
@@ -116,10 +142,11 @@ export default function PatientPharmacyShop() {
     setCheckoutLoading(true);
     setError("");
 
+    const resolvedAddress =
+      fulfillmentType === "pickup" ? "Pickup at pharmacy" : deliveryAddress || "Delivery address needed";
+
     try {
-      // If paying with wallet, create order first then pay from wallet
       if (payWithWallet && walletBalance >= total) {
-        // Create the order via Paystack init (creates PharmacyOrder in DB)
         const initResponse = await fetch("/api/payment/paystack/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -133,9 +160,9 @@ export default function PatientPharmacyShop() {
               partnerId: entry.item.partner_id,
               partnerName: entry.item.partner_name,
             })),
-            total: total,
-            deliveryAddress: fulfillmentType === "pickup" ? "Pickup at pharmacy" : (deliveryAddress || "Delivery address needed"),
-            fulfillmentType: fulfillmentType,
+            total,
+            deliveryAddress: resolvedAddress,
+            fulfillmentType,
             partnerId: cartItems[0]?.item.partner_id,
             callbackUrl: `${window.location.origin}/patient/dashboard/payment/success`,
           }),
@@ -147,7 +174,6 @@ export default function PatientPharmacyShop() {
           return;
         }
 
-        // Now pay from wallet using the order reference
         const walletResponse = await fetch("/api/payment/wallet", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -167,7 +193,6 @@ export default function PatientPharmacyShop() {
         }
       }
 
-      // Pay with Paystack
       const response = await fetch("/api/payment/paystack/init", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -181,8 +206,9 @@ export default function PatientPharmacyShop() {
             partnerId: entry.item.partner_id,
             partnerName: entry.item.partner_name,
           })),
-          total: total,
-          deliveryAddress: deliveryAddress || "Pickup at pharmacy",
+          total,
+          deliveryAddress: resolvedAddress,
+          fulfillmentType,
           partnerId: cartItems[0]?.item.partner_id,
           callbackUrl: `${window.location.origin}/patient/dashboard/payment/success`,
         }),
@@ -195,8 +221,8 @@ export default function PatientPharmacyShop() {
       }
 
       window.location.href = payload.authorization_url;
-    } catch (error: any) {
-      setError(error?.message || "Unable to initialize payment.");
+    } catch (err: any) {
+      setError(err?.message || "Unable to initialize payment.");
     } finally {
       setCheckoutLoading(false);
     }
@@ -204,25 +230,53 @@ export default function PatientPharmacyShop() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-cyan)]">E-Pharmacy</p>
-            <h1 className="mt-1 text-3xl font-semibold text-[var(--text-primary)]">Browse medicines</h1>
+            <h1 className="mt-1 text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">Browse medicines</h1>
           </div>
-          <div className="max-w-xl sm:flex-1">
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search medicines, brands, or categories"
-            />
+          <div className="flex flex-1 flex-col gap-2 sm:max-w-xl sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <Input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search medicines, brands, or categories"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              className="shrink-0"
+              onClick={() => setVerifyTarget({ open: true })}
+            >
+              <QrCode className="mr-1.5 h-4 w-4 text-[var(--accent-cyan)]" />
+              Verify Batch QR
+            </Button>
           </div>
         </div>
       </Card>
 
       {error ? (
-        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-200">
           {error}
+        </div>
+      ) : null}
+
+      {pendingSwitchItem ? (
+        <div className="flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-[var(--text-primary)] sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            Your cart currently holds items from <strong>{cartItems[0]?.item.partner_name}</strong>. Orders ship from one pharmacy per checkout.
+          </span>
+          <div className="flex shrink-0 gap-2">
+            <Button size="sm" variant="ghost" onClick={() => setPendingSwitchItem(null)}>
+              Keep current cart
+            </Button>
+            <Button size="sm" variant="primary" onClick={confirmSwitchPharmacy}>
+              Switch to {pendingSwitchItem.partner_name || "this pharmacy"}
+            </Button>
+          </div>
         </div>
       ) : null}
 
@@ -240,32 +294,53 @@ export default function PatientPharmacyShop() {
                     <Image
                       src={item.image && item.image !== "/placeholder-pill.png" ? item.image : "/placeholder-pill.svg"}
                       alt={item.name}
-                      width={80}
-                      height={80}
-                      className="rounded-2xl object-cover"
+                      width={76}
+                      height={76}
+                      className="h-20 w-20 shrink-0 rounded-2xl object-cover"
                       unoptimized
                     />
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2 text-sm text-[var(--text-secondary)]">
-                        <span>{item.brand}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                        <span>{item.brand || "Generic"}</span>
                         <span>·</span>
                         <span>{item.category}</span>
                       </div>
-                      <h2 className="mt-2 text-lg font-semibold text-[var(--text-primary)]">{item.name}</h2>
+                      <h2 className="mt-1 text-base sm:text-lg font-semibold text-[var(--text-primary)]">{item.name}</h2>
                       {item.partner_name ? (
-                        <p className="mt-1 text-xs text-[var(--accent-cyan)]">Sold by: {item.partner_name}</p>
+                        <p className="mt-1 truncate text-xs text-[var(--accent-cyan)]">Sold by: {item.partner_name}</p>
                       ) : null}
-                      <p className="mt-2 text-sm text-[var(--text-secondary)]">Stock: {item.quantity > 0 ? item.quantity : "Out of stock"}</p>
+                      <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                        Stock: {item.quantity > 0 ? item.quantity : "Out of stock"}
+                      </p>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
                     <span className="text-lg font-semibold text-[var(--text-primary)]">₦{item.price.toLocaleString()}</span>
-                    <Button
-                      disabled={item.quantity === 0}
-                      onClick={() => addToCart(item.medicine_id)}
-                    >
-                      Add to cart
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setVerifyTarget({
+                            open: true,
+                            code: item.qr_code,
+                            medicineId: item._id,
+                            name: item.name,
+                          })
+                        }
+                      >
+                        <QrCode className="mr-1 h-3.5 w-3.5 text-[var(--accent-cyan)]" />
+                        Verify QR
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={item.quantity === 0}
+                        onClick={() => addToCart(item)}
+                      >
+                        Add to cart
+                      </Button>
+                    </div>
                   </div>
                 </Card>
               ))}
@@ -273,25 +348,29 @@ export default function PatientPharmacyShop() {
           )}
         </div>
 
-        <Card className="space-y-4 p-6">
+        <Card className="h-fit space-y-4 p-4 sm:p-6">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-cyan)]">Cart</p>
             <h2 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">Your order</h2>
           </div>
           {cartItems.length === 0 ? (
-            <p className="text-[var(--text-secondary)]">Add medicines to your cart to start checkout.</p>
+            <p className="text-sm text-[var(--text-secondary)]">Add medicines to your cart to start checkout.</p>
           ) : (
             <div className="space-y-3">
               {cartItems.map((entry) => (
                 <div key={entry.item.medicine_id} className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-3">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-[var(--text-primary)]">{entry.item.name}</p>
-                      <p className="text-sm text-[var(--text-secondary)]">Qty: {entry.qty}</p>
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-[var(--text-primary)]">{entry.item.name}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">Qty: {entry.qty}</p>
                     </div>
-                    <div className="text-right text-[var(--text-secondary)]">
+                    <div className="shrink-0 text-right text-sm text-[var(--text-secondary)]">
                       <p>₦{entry.subtotal.toLocaleString()}</p>
-                      <button className="text-sm text-[var(--accent-cyan)] hover:underline" onClick={() => removeFromCart(entry.item.medicine_id)}>
+                      <button
+                        type="button"
+                        className="text-xs text-[var(--accent-cyan)] hover:underline"
+                        onClick={() => removeFromCart(entry.item.medicine_id)}
+                      >
                         Remove
                       </button>
                     </div>
@@ -299,7 +378,7 @@ export default function PatientPharmacyShop() {
                 </div>
               ))}
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4">
-                <div className="flex items-center justify-between text-sm text-[var(--text-secondary)]">
+                <div className="flex items-center justify-between text-sm font-semibold text-[var(--text-primary)]">
                   <span>Total</span>
                   <span>₦{total.toLocaleString()}</span>
                 </div>
@@ -313,7 +392,7 @@ export default function PatientPharmacyShop() {
                     onClick={() => setFulfillmentType("delivery")}
                     className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${
                       fulfillmentType === "delivery"
-                        ? "border-[var(--accent-cyan)] bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]"
+                        ? "border-[var(--accent-cyan)] bg-teal-500/10 text-[var(--accent-cyan)]"
                         : "border-[var(--border)] bg-[var(--bg-input)] text-[var(--text-secondary)]"
                     }`}
                   >
@@ -324,7 +403,7 @@ export default function PatientPharmacyShop() {
                     onClick={() => setFulfillmentType("pickup")}
                     className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition-colors ${
                       fulfillmentType === "pickup"
-                        ? "border-[var(--accent-cyan)] bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]"
+                        ? "border-[var(--accent-cyan)] bg-teal-500/10 text-[var(--accent-cyan)]"
                         : "border-[var(--border)] bg-[var(--bg-input)] text-[var(--text-secondary)]"
                     }`}
                   >
@@ -350,9 +429,8 @@ export default function PatientPharmacyShop() {
                 </div>
               )}
 
-              {/* Wallet payment option */}
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-input)] p-3">
-                <label className="flex items-center gap-3 cursor-pointer">
+                <label className="flex cursor-pointer items-center gap-3">
                   <input
                     type="checkbox"
                     checked={payWithWallet}
@@ -364,19 +442,31 @@ export default function PatientPharmacyShop() {
                     <p className="text-sm font-medium text-[var(--text-primary)]">Pay from wallet</p>
                     <p className="text-xs text-[var(--text-secondary)]">
                       Balance: ₦{walletBalance.toLocaleString()}
-                      {walletBalance < total ? ` (insufficient — need ₦${total.toLocaleString()})` : payWithWallet ? " — will be debited instantly" : ""}
+                      {walletBalance < total
+                        ? ` (insufficient — need ₦${total.toLocaleString()})`
+                        : payWithWallet
+                        ? " — will be debited instantly"
+                        : ""}
                     </p>
                   </div>
                 </label>
               </div>
 
-              <Button onClick={checkout} disabled={checkoutLoading}>
+              <Button className="w-full" onClick={checkout} disabled={checkoutLoading}>
                 {checkoutLoading ? "Starting payment..." : payWithWallet ? "Pay from wallet" : "Checkout with Paystack"}
               </Button>
             </div>
           )}
         </Card>
       </div>
+
+      <QrVerifyModal
+        open={verifyTarget.open}
+        onClose={() => setVerifyTarget({ open: false })}
+        initialCode={verifyTarget.code}
+        initialMedicineId={verifyTarget.medicineId}
+        medicineName={verifyTarget.name}
+      />
     </div>
   );
 }

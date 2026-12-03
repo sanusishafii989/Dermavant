@@ -120,7 +120,7 @@ export default function AdminUsersPage() {
               size="sm"
               onClick={handleSyncFromClerk}
               disabled={syncing}
-              className="text-accent-cyan hover:bg-accent-cyan/10"
+              className="text-accent-cyan hover:bg-teal-500/10"
             >
               <CloudDownload className={`mr-1.5 h-4 w-4 ${syncing ? "animate-pulse" : ""}`} />
               {syncing ? "Syncing..." : "Sync from Clerk"}
@@ -130,7 +130,7 @@ export default function AdminUsersPage() {
               size="sm"
               onClick={fetchUsers}
               disabled={loading}
-              className="text-accent-cyan hover:bg-accent-cyan/10"
+              className="text-accent-cyan hover:bg-teal-500/10"
             >
               <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh List
             </Button>
@@ -336,7 +336,7 @@ export default function AdminUsersPage() {
                             variant="ghost"
                             size="sm"
                             onClick={() => setSelectedUser(u)}
-                            className="text-accent-cyan hover:bg-accent-cyan/10 px-2.5 py-1 text-xs"
+                            className="text-accent-cyan hover:bg-teal-500/10 px-2.5 py-1 text-xs"
                           >
                             <Eye className="mr-1 h-3.5 w-3.5" /> Details
                           </Button>

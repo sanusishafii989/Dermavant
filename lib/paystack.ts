@@ -4,24 +4,8 @@ import { connectDB } from "@/lib/db";
 import { COMMISSION } from "@/lib/commission";
 import { Appointment, Payment, PharmacyOrder, Wallet, WalletTransaction, Patient, User, Medicine } from "@/models";
 
-export function getPaystackSecret(): string {
-  return process.env.PAYSTACK_SECRET_KEY || "";
-}
-
-export function validatePaystackEnvKeys(): { ok: boolean; error?: string } {
-  const secret = process.env.PAYSTACK_SECRET_KEY || "";
-  const publicKey = process.env.PAYSTACK_PUBLIC_KEY || "";
-
-  if (!secret.startsWith("sk_test_") && !secret.startsWith("sk_live_")) {
-    return { ok: false, error: "PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_" };
-  }
-
-  if (!publicKey.startsWith("pk_test_") && !publicKey.startsWith("pk_live_")) {
-    return { ok: false, error: "PAYSTACK_PUBLIC_KEY must start with pk_test_ or pk_live_" };
-  }
-
-  return { ok: true };
-}
+import { getPaystackSecret, getPaystackPublicKey, validatePaystackEnvKeys } from "./paystackKeys";
+export { getPaystackSecret, getPaystackPublicKey, validatePaystackEnvKeys };
 
 export function verifyPaystackSignature(rawBody: string, signature: string | null): boolean {
   const secret = getPaystackSecret();

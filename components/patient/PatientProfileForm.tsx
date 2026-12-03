@@ -157,7 +157,7 @@ export function PatientProfileForm() {
       <Card className="space-y-4">
         <div className="flex items-center justify-between border-b border-border pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-cyan/15 text-accent-cyan">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/15 text-accent-cyan">
               <User className="h-5 w-5" />
             </div>
             <div>
@@ -258,7 +258,7 @@ export function PatientProfileForm() {
       {/* Medical Profile & Conditions */}
       <Card className="space-y-5">
         <div className="flex items-center gap-2.5 border-b border-border pb-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-gold/15 text-accent-gold">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-accent-gold">
             <Stethoscope className="h-5 w-5" />
           </div>
           <div>
@@ -394,7 +394,7 @@ export function PatientProfileForm() {
             {profile.current_medications.map((item, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-accent-cyan/30 bg-accent-cyan/10 px-3 py-1 text-xs font-medium text-accent-cyan"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-xs font-medium text-accent-cyan"
               >
                 {item}
                 <button

@@ -20,9 +20,9 @@ import type { SidebarLink } from "@/components/ui/Sidebar";
 
 export const patientNavLinks: SidebarLink[] = [
   { href: "/patient/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-  { href: "/patient/dashboard/start-ai-consultation", label: "Clinical AI Suite", icon: <Activity className="h-4 w-4" /> },
-  { href: "/patient/dashboard/book-specialist", label: "Book Specialist", icon: <Calendar className="h-4 w-4" /> },
-  { href: "/patient/pharmacy", label: "E-Pharmacy", icon: <Pill className="h-4 w-4" /> },
+  { href: "/patient/dashboard/start-ai-consultation", label: "Clinical AI Suite", mobileLabel: "AI Triage", icon: <Activity className="h-4 w-4" /> },
+  { href: "/patient/dashboard/book-specialist", label: "Book Specialist", mobileLabel: "Doctors", icon: <Calendar className="h-4 w-4" /> },
+  { href: "/patient/pharmacy", label: "E-Pharmacy", mobileLabel: "Pharmacy", icon: <Pill className="h-4 w-4" /> },
   { href: "/patient/orders", label: "My Orders", icon: <ShoppingBag className="h-4 w-4" /> },
   { href: "/patient/consultation", label: "Consultation", icon: <Stethoscope className="h-4 w-4" /> },
   { href: "/patient/dashboard/wallet", label: "Wallet", icon: <Wallet className="h-4 w-4" /> },
@@ -33,9 +33,9 @@ export const patientNavLinks: SidebarLink[] = [
 
 export const doctorNavLinks: SidebarLink[] = [
   { href: "/doctor/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
-  { href: "/doctor/appointments", label: "Appointments", icon: <Calendar className="h-4 w-4" /> },
+  { href: "/doctor/appointments", label: "Appointments", mobileLabel: "Visits", icon: <Calendar className="h-4 w-4" /> },
   { href: "/doctor/wallet", label: "Wallet", icon: <Wallet className="h-4 w-4" /> },
-  { href: "/doctor/research-chat", label: "Research Chat", icon: <MessageSquare className="h-4 w-4" /> },
+  { href: "/doctor/research-chat", label: "Research Chat", mobileLabel: "AI Notes", icon: <MessageSquare className="h-4 w-4" /> },
   { href: "/doctor/support", label: "Support", icon: <Headphones className="h-4 w-4" /> },
   { href: "/doctor/kyc", label: "Verification", icon: <ShieldCheck className="h-4 w-4" /> },
   { href: "/doctor/profile", label: "Profile", icon: <Settings className="h-4 w-4" /> },

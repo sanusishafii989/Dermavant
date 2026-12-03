@@ -8,7 +8,7 @@ export default function PatientProfilePage() {
   return (
     <PortalDashboardShell title="Patient Portal" links={patientNavLinks}>
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="rounded-2xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/5 p-5">
+        <div className="rounded-2xl border border-teal-500/30 bg-teal-500/5 p-5">
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-cyan)]">Patient profile</p>
           <h1 className="mt-2 text-3xl font-bold text-[var(--text-primary)]">Manage your health profile</h1>
         </div>

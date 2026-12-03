@@ -9,8 +9,8 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const variantStyles: Record<BadgeVariant, string> = {
   default: "bg-surface-elevated text-secondary border border-border",
-  cyan: "bg-accent-cyan/15 text-accent-cyan",
-  gold: "bg-accent-gold/15 text-accent-gold",
+  cyan: "bg-teal-500/15 text-accent-cyan",
+  gold: "bg-amber-500/15 text-accent-gold",
   success: "bg-success-bg text-success-text",
   warning: "bg-warning-bg text-warning-text",
   danger: "bg-danger-bg text-danger-text",

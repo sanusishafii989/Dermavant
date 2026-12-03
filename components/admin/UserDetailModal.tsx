@@ -197,7 +197,7 @@ export function UserDetailModal({
 
         {/* Role Specific Details */}
         {user.roleDetails && (
-          <div className="rounded-xl bg-accent-cyan/10 p-4 border border-accent-cyan/20 space-y-2">
+          <div className="rounded-xl bg-teal-500/10 p-4 border border-teal-500/20 space-y-2">
             <h4 className="text-xs uppercase font-semibold text-accent-cyan tracking-wider flex items-center gap-1.5">
               <Award className="h-4 w-4" /> Role Credentials & Info
             </h4>

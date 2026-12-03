@@ -99,7 +99,7 @@ export function PatientConsultationClient() {
       {/* Header & Book Specialist Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white flex items-center gap-2.5">
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary flex items-center gap-2.5">
             <Stethoscope className="h-7 w-7 text-accent-cyan" /> Patient Consultation Center
           </h1>
           <p className="text-sm text-secondary">
@@ -107,13 +107,13 @@ export function PatientConsultationClient() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Button
             variant="ghost"
             size="sm"
             onClick={fetchAppointments}
             disabled={loading}
-            className="text-accent-cyan hover:bg-accent-cyan/10"
+            className="text-accent-cyan hover:bg-teal-500/10"
           >
             <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Refresh
           </Button>
@@ -158,7 +158,7 @@ export function PatientConsultationClient() {
         </Card>
       ) : filteredAppointments.length === 0 ? (
         <Card className="p-12 text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-cyan/10 text-accent-cyan">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/10 text-accent-cyan">
             <Stethoscope className="h-8 w-8" />
           </div>
           <div>
@@ -178,14 +178,14 @@ export function PatientConsultationClient() {
           {filteredAppointments.map((apt) => (
             <Card
               key={apt._id}
-              className="flex flex-col justify-between space-y-4 border-border hover:border-cyan/40 transition-all duration-200"
+              className="flex flex-col justify-between space-y-4 border-border hover:border-teal-500/40 transition-all duration-200"
             >
               {/* Doctor Header */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Avatar name={apt.doctor_name} size="md" />
                   <div>
-                    <h3 className="font-bold text-white text-base leading-tight">
+                    <h3 className="font-bold text-primary text-base leading-tight">
                       {apt.doctor_name}
                     </h3>
                     <p className="text-xs text-accent-cyan font-medium">{apt.doctor_specialization}</p>
@@ -264,7 +264,7 @@ export function PatientConsultationClient() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setCancellingAppt(apt)}
-                      className="text-xs px-2.5 py-2 bg-danger-bg text-danger-text border border-danger/30 hover:opacity-90"
+                      className="text-xs px-2.5 py-2 bg-danger-bg text-danger-text border border-rose-500/30 hover:opacity-90"
                     >
                       Cancel
                     </Button>
@@ -274,7 +274,7 @@ export function PatientConsultationClient() {
                 {apt.consultation_status === "completed" && (
                   <Button
                     variant="ghost"
-                    className="w-full text-accent-cyan hover:bg-accent-cyan/10 border border-accent-cyan/30 text-xs py-2"
+                    className="w-full text-accent-cyan hover:bg-teal-500/10 border border-teal-500/30 text-xs py-2"
                     onClick={() => setInspectingAppt(apt)}
                   >
                     <FileText className="mr-1.5 h-3.5 w-3.5" /> View Clinical Notes

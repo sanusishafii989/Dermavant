@@ -140,7 +140,7 @@ export function DoctorAppointments() {
             className={`rounded-xl px-4 py-2 text-sm font-medium transition-colors ${
               filter === status
                 ? "bg-[var(--accent-cyan)] text-white"
-                : "border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-[var(--accent-cyan)]/40 hover:text-[var(--text-primary)]"
+                : "border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:border-teal-500/40 hover:text-[var(--text-primary)]"
             }`}
           >
             {status === "all" ? "All" : STATUS_CONFIG[status]?.label || status}
@@ -150,7 +150,7 @@ export function DoctorAppointments() {
       </div>
 
       {error ? (
-        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-700 dark:text-rose-200">
           {error}
         </div>
       ) : null}
@@ -170,7 +170,7 @@ export function DoctorAppointments() {
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                   <div className="flex-1 space-y-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]">
                         {TYPE_ICONS[apt.type] || <Video className="h-4 w-4" />}
                       </div>
                       <div>

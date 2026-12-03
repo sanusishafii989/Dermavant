@@ -95,7 +95,7 @@ export function DoctorProfileForm() {
 
   if (error && !profile) {
     return (
-      <Card className="border border-rose-500/20 bg-rose-500/10 p-6 text-rose-200">{error}</Card>
+      <Card className="border border-rose-500/20 bg-rose-500/10 p-6 text-rose-700 dark:text-rose-200">{error}</Card>
     );
   }
 

@@ -7,7 +7,7 @@ export interface SkeletonProps {
 export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
-      className={twMerge("animate-pulse rounded-md bg-disabled/50", className)}
+      className={twMerge("animate-pulse rounded-md bg-disabled", className)}
     />
   );
 }

@@ -16,8 +16,8 @@ export function LandingNav() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--bg-primary)]">
-      <div className="mx-auto flex min-h-[4.5rem] max-w-7xl items-center justify-between gap-8 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-6 md:py-4">
+    <header className="glass-bar sticky top-0 z-50 border-b border-[var(--border)]">
+      <div className="mx-auto flex h-[calc(3.75rem+env(safe-area-inset-top))] max-w-7xl items-center justify-between gap-4 px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:h-[4.5rem] md:gap-8">
         <Link href="/" className="flex shrink-0 items-center whitespace-nowrap" aria-label="Dermavant home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -25,7 +25,7 @@ export function LandingNav() {
             alt="Dermavant"
             width={154}
             height={34}
-            className="hidden h-8 w-auto dark:block"
+            className="hidden h-7 w-auto sm:h-8 dark:block"
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -33,7 +33,7 @@ export function LandingNav() {
             alt="Dermavant"
             width={154}
             height={34}
-            className="block h-8 w-auto dark:hidden"
+            className="block h-7 w-auto sm:h-8 dark:hidden"
           />
         </Link>
 
@@ -49,7 +49,7 @@ export function LandingNav() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
           <Link
             href="/sign-in"
@@ -59,7 +59,7 @@ export function LandingNav() {
           </Link>
           <Link
             href="/sign-up"
-            className="hidden whitespace-nowrap shrink-0 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-sm font-semibold text-white transition-opacity transition-colors sm:inline-flex"
+            className="hidden whitespace-nowrap shrink-0 rounded-xl bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-sm font-semibold text-white transition-colors sm:inline-flex"
           >
             Get Started
           </Link>
@@ -67,7 +67,7 @@ export function LandingNav() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] text-[var(--text-secondary)] md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-surface text-[var(--text-secondary)] md:hidden"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
           >
@@ -77,8 +77,8 @@ export function LandingNav() {
       </div>
 
       {mobileMenuOpen ? (
-        <div className="border-t border-[var(--border)] bg-[var(--bg-primary)] px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-2">
+        <div className="glass-drawer border-t border-[var(--border)] px-4 py-4 shadow-lg md:hidden">
+          <div className="flex flex-col gap-1.5">
             {navLinks.map((link) => (
               <a
                 key={link.href}

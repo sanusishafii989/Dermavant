@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { Appointment, ConsultationRoom, Doctor, Patient, User } from "@/models";
+import { buildPatientClinicalContext } from "@/lib/consultationContext";
+import { AIReport, Appointment, ConsultationRoom, Doctor, Patient, User } from "@/models";
 
 type RoomRole = "doctor" | "patient";
 type SignalType = "offer" | "answer" | "ice" | "hangup";
@@ -63,7 +64,7 @@ async function getOrCreateRoom(appointmentId: mongoose.Types.ObjectId) {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ appointmentId: string }> },
 ) {
   try {
@@ -92,7 +93,28 @@ export async function GET(
           }))
       : [];
 
-    return NextResponse.json({ ok: true, messages, signals, currentCallId: room.currentCallId });
+    const url = new URL(request.url);
+    const includeContext = participant.role === "doctor" && url.searchParams.get("includeContext") === "1";
+    let patientContext = undefined;
+
+    if (includeContext && participant.appointment.patient_id) {
+      const patientDoc = await Patient.findById(participant.appointment.patient_id as any).lean();
+      const latestReport = await AIReport.findOne({
+        patient_id: participant.appointment.patient_id as any,
+        deleted_at: null,
+      } as any)
+        .sort({ generated_at: -1 })
+        .lean();
+      patientContext = buildPatientClinicalContext(patientDoc, latestReport);
+    }
+
+    return NextResponse.json({
+      ok: true,
+      messages,
+      signals,
+      currentCallId: room.currentCallId,
+      ...(patientContext ? { patientContext } : {}),
+    });
   } catch (error) {
     console.error("[consultation room] Failed to load room:", error);
     return NextResponse.json({ ok: false, error: "Could not load this consultation room." }, { status: 500 });

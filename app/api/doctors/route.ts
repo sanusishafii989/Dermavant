@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     const specialization = searchParams.get("specialization")?.trim();
 
     const query: any = {
-      status: { $ne: "rejected" },
+      status: "verified",
     };
 
     if (specialization) {

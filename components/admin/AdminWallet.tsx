@@ -117,7 +117,7 @@ export function AdminWallet() {
       <Card className="bg-gradient-to-br from-[var(--bg-secondary)]/60 to-[var(--accent-cyan)]/10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]"><WalletIcon className="h-8 w-8" /></div>
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-500/15 text-[var(--accent-cyan)]"><WalletIcon className="h-8 w-8" /></div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-[var(--accent-cyan)]">Company Account Balance</p>
               <p className="mt-1 text-4xl font-bold text-[var(--text-primary)]">₦{balance.toLocaleString()}</p>
@@ -129,7 +129,7 @@ export function AdminWallet() {
       </Card>
 
       {/* Info */}
-      <Card className="border border-[var(--accent-cyan)]/20 bg-[var(--accent-cyan)]/5">
+      <Card className="border border-[var(--accent-cyan)]/20 bg-teal-500/5">
         <div className="flex items-center gap-3">
           <Users className="h-5 w-5 text-[var(--accent-cyan)]" />
           <p className="text-sm text-[var(--text-secondary)]">
@@ -194,7 +194,7 @@ export function AdminWallet() {
       <Modal open={showWithdrawModal} onClose={() => setShowWithdrawModal(false)} title="Request withdrawal">
         <form onSubmit={handleWithdraw} className="space-y-4">
           {error ? <p className="text-sm text-rose-400">{error}</p> : null}
-          <div className="rounded-2xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/5 p-3 text-sm text-[var(--text-secondary)]">
+          <div className="rounded-2xl border border-teal-500/30 bg-teal-500/5 p-3 text-sm text-[var(--text-secondary)]">
             Available: <span className="font-semibold text-[var(--accent-cyan)]">₦{balance.toLocaleString()}</span>
           </div>
           <Input label="Amount (₦)" type="number" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} />

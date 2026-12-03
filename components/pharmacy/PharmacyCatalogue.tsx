@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
 import { Modal } from "@/components/ui/Modal";
-import { Plus, Pencil, Trash2, RefreshCw, Package } from "lucide-react";
+import { Plus, Pencil, Trash2, RefreshCw, Package, QrCode } from "lucide-react";
+import { QrVerifyModal } from "@/components/pharmacy/QrVerifyModal";
 
 interface MedicineItem {
   _id: string;
@@ -45,6 +46,7 @@ export function PharmacyCatalogue() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [qrItem, setQrItem] = useState<MedicineItem | null>(null);
 
   const loadMedicines = async () => {
     setLoading(true);
@@ -204,7 +206,7 @@ export function PharmacyCatalogue() {
       </Card>
 
       {error ? (
-        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-100">
+        <div className="rounded-2xl border border-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-700 dark:text-rose-200">
           {error}
         </div>
       ) : null}
@@ -258,6 +260,10 @@ export function PharmacyCatalogue() {
                     <Button size="sm" variant="secondary" onClick={() => openEditModal(medicine)}>
                       <Pencil className="mr-1 h-3 w-3" />
                       Edit
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setQrItem(medicine)}>
+                      <QrCode className="mr-1 h-3 w-3 text-[var(--accent-cyan)]" />
+                      Batch QR
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => { setDeletingItem(medicine); setShowDeleteModal(true); }}>
                       <Trash2 className="mr-1 h-3 w-3" />
@@ -342,6 +348,14 @@ export function PharmacyCatalogue() {
           </div>
         ) : null}
       </Modal>
+
+      <QrVerifyModal
+        open={!!qrItem}
+        onClose={() => setQrItem(null)}
+        initialCode={qrItem?.qr_code || ""}
+        initialMedicineId={qrItem?._id || ""}
+        medicineName={qrItem?.name}
+      />
     </div>
   );
 }

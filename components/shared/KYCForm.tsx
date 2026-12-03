@@ -167,7 +167,7 @@ export function KYCForm({ role }: { role: "doctor" | "partner" }) {
               event.currentTarget.value = "";
               if (file) void uploadDocument(kind, file);
             }}
-            className="mt-3 block w-full text-sm text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-accent-cyan/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-accent-cyan"
+            className="mt-3 block w-full text-sm text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-teal-500/10 file:px-3 file:py-2 file:text-sm file:font-medium file:text-accent-cyan"
           />
         </label>
         {uploading === kind ? (
@@ -263,7 +263,7 @@ export function KYCForm({ role }: { role: "doctor" | "partner" }) {
           {uploadField("identity", "Identity document", false)}
         </div>
 
-        <p className="rounded-2xl border border-accent-cyan/20 bg-accent-cyan/5 p-3 text-xs text-secondary">
+        <p className="rounded-2xl border border-teal-500/20 bg-teal-500/5 p-3 text-xs text-secondary">
           Files are stored privately. Only the account owner and authorized admins can download them. Upload genuine documents only.
         </p>
 

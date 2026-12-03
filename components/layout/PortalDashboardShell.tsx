@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { UserButton } from "@clerk/nextjs";
 import { NotificationBell } from "@/components/ui/NotificationBell";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { Sidebar, type SidebarLink } from "@/components/ui/Sidebar";
 
 export interface PortalDashboardShellProps {
@@ -14,19 +15,18 @@ export function PortalDashboardShell({
   title,
   links,
   children,
-  primaryAction,
 }: PortalDashboardShellProps) {
   return (
-    <div className="flex min-h-screen bg-primary">
+    <div className="flex min-h-screen overflow-x-clip bg-primary">
       <Sidebar
         title={title}
         links={links}
         mobileHeaderActions={
-          <>
-            {primaryAction}
-            <NotificationBell />
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <NotificationBell className="h-9 w-9" />
             <UserButton />
-          </>
+          </div>
         }
         footer={
           <div className="flex items-center gap-2">
@@ -35,15 +35,8 @@ export function PortalDashboardShell({
           </div>
         }
       />
-      <main className="portal-main flex-1 overflow-auto p-4 pt-[calc(5.25rem+env(safe-area-inset-top))] md:p-6 md:pt-6 lg:p-8 relative">
+      <main className="portal-main relative min-w-0 flex-1 px-4 pt-[calc(4.75rem+env(safe-area-inset-top))] pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:p-6 md:pt-6 lg:p-8">
         {children}
-        {primaryAction && (
-          <div className="md:hidden fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 left-4 z-30 flex justify-end pb-2">
-             <div className="w-full flex shadow-lg rounded-xl">
-                 {primaryAction}
-             </div>
-          </div>
-        )}
       </main>
     </div>
   );

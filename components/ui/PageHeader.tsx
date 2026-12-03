@@ -1,5 +1,4 @@
 import { ReactNode } from "react";
-import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 
 export interface PageHeaderProps {
@@ -12,20 +11,20 @@ export interface PageHeaderProps {
 
 export function PageHeader({ title, description, badge, actions, className }: PageHeaderProps) {
   return (
-    <div className={twMerge("flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-8", className)}>
-      <div className="flex-1 space-y-1">
+    <div className={twMerge("mb-5 flex flex-col gap-3 md:mb-7 md:flex-row md:items-start md:justify-between md:gap-4", className)}>
+      <div className="min-w-0 flex-1 space-y-1">
         {badge}
         <h1 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="text-sm text-secondary max-w-2xl">
+          <p className="max-w-2xl text-sm leading-relaxed text-secondary">
             {description}
           </p>
         )}
       </div>
       {actions && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {actions}
         </div>
       )}

@@ -136,7 +136,7 @@
 
   .glass-card,
   .glass-card-hover {
-    border-radius: 1.25rem;
+    border-radius: 1.15rem;
   }
 }
 
@@ -158,6 +158,55 @@
   .shadow-theme-lg { box-shadow: var(--shadow-lg); }
   .sidebar-bg { background-color: var(--sidebar-bg); }
   .sidebar-border { border-color: var(--sidebar-border); }
+
+  /* Frosted glass surfaces with guaranteed translucent tint + blur in Light & Dark modes */
+  .glass-bar {
+    background-color: rgba(255, 255, 255, 0.86);
+    background-color: color-mix(in srgb, var(--bg-primary) 86%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    backdrop-filter: blur(20px) saturate(165%);
+  }
+
+  .dark .glass-bar {
+    background-color: rgba(11, 15, 23, 0.86);
+    background-color: color-mix(in srgb, var(--bg-primary) 86%, transparent);
+  }
+
+  .glass-dock {
+    background-color: rgba(255, 255, 255, 0.88);
+    background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(165%);
+    backdrop-filter: blur(20px) saturate(165%);
+  }
+
+  .dark .glass-dock {
+    background-color: rgba(18, 25, 38, 0.88);
+    background-color: color-mix(in srgb, var(--surface) 88%, transparent);
+  }
+
+  .glass-drawer {
+    background-color: rgba(255, 255, 255, 0.94);
+    background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  .dark .glass-drawer {
+    background-color: rgba(11, 15, 23, 0.94);
+    background-color: color-mix(in srgb, var(--bg-primary) 94%, transparent);
+  }
+
+  .glass-modal {
+    background-color: rgba(255, 255, 255, 0.94);
+    background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    backdrop-filter: blur(24px) saturate(160%);
+  }
+
+  .dark .glass-modal {
+    background-color: rgba(18, 25, 38, 0.94);
+    background-color: color-mix(in srgb, var(--surface) 94%, transparent);
+  }
 }
 
 .custom-scrollbar::-webkit-scrollbar {

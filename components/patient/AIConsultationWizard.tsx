@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormEvent, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -499,6 +501,27 @@ export function AIConsultationWizard() {
               <p className="mt-2 text-sm leading-relaxed text-primary">
                 {result.followUpGuidance}
               </p>
+            </div>
+
+            <div className="flex flex-col gap-3 rounded-xl border border-teal-500/30 bg-teal-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-primary">Need a licensed specialist diagnosis?</p>
+                <p className="mt-0.5 text-xs text-secondary">
+                  Your AI triage summary is saved to your record so a dermatologist can review it during a live call.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="primary" size="sm">
+                  <Link href="/patient/dashboard/book-specialist?specialization=Dermatology">
+                    Book a Dermatologist
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary" size="sm">
+                  <Link href="/patient/pharmacy">
+                    Browse E-Pharmacy
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
         </Card>

@@ -32,7 +32,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTable
   ({ className, ...props }, ref) => (
     <tr
       ref={ref}
-      className={twMerge("border-b transition-colors hover:bg-surface-elevated/50 data-[state=selected]:bg-surface-elevated", className)}
+      className={twMerge("border-b border-border transition-colors hover:bg-surface-elevated data-[state=selected]:bg-surface-elevated", className)}
       {...props}
     />
   )

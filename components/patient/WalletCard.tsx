@@ -123,7 +123,7 @@ export function WalletCard({ balance, currency, transactions, onRefresh }: Walle
                   onClick={() => setTopUpAmount(amt.toString())}
                   className={`rounded-lg border py-2 text-xs font-semibold transition-all ${
                     topUpAmount === amt.toString()
-                      ? "border-cyan bg-[var(--accent-cyan)]/20 text-[var(--accent-cyan)]"
+                      ? "border-cyan bg-teal-500/20 text-[var(--accent-cyan)]"
                       : "border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-secondary)] hover:bg-[var(--bg-input)]"
                   }`}
                 >

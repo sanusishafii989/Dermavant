@@ -33,11 +33,11 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center sm:p-4">
       <button
         type="button"
         aria-label="Close modal overlay"
-        className="absolute inset-0 bg-slate-950/75 backdrop-blur-sm"
+        className="absolute inset-0 bg-slate-950/65 backdrop-blur-md"
         onClick={onClose}
       />
       <div
@@ -45,7 +45,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         aria-modal="true"
         aria-labelledby={title ? "modal-title" : undefined}
         className={cn(
-          "relative z-10 w-full max-w-lg rounded-2xl border border-border bg-surface p-4 sm:p-6 max-h-[85vh] overflow-y-auto custom-scrollbar shadow-theme-lg",
+          "glass-modal relative z-10 max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border p-4 shadow-theme-lg custom-scrollbar sm:p-6",
           className
         )}
       >

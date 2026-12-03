@@ -20,7 +20,7 @@ export function MedicalProfileCard({ vitals, onExportPDF }: MedicalProfileCardPr
     <Card className="border border-border bg-surface p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--border)] pb-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/10 p-2.5 text-[var(--accent-cyan)]">
+          <div className="rounded-xl border border-teal-500/30 bg-teal-500/10 p-2.5 text-[var(--accent-cyan)]">
             <Activity className="h-6 w-6" />
           </div>
           <div>
@@ -67,7 +67,7 @@ export function MedicalProfileCard({ vitals, onExportPDF }: MedicalProfileCardPr
             {vitals.allergies && vitals.allergies.length > 0 ? (
               <div className="flex flex-wrap gap-1">
                 {vitals.allergies.map((allergy, i) => (
-                  <span key={i} className="rounded bg-[var(--accent-gold)]/10 px-2 py-0.5 text-xs text-[var(--accent-gold)]">
+                  <span key={i} className="rounded bg-amber-500/10 px-2 py-0.5 text-xs text-[var(--accent-gold)]">
                     {allergy}
                   </span>
                 ))}
@@ -87,7 +87,7 @@ export function MedicalProfileCard({ vitals, onExportPDF }: MedicalProfileCardPr
             {vitals.chronicConditions && vitals.chronicConditions.length > 0 ? (
               <div className="flex flex-wrap gap-1">
                 {vitals.chronicConditions.map((cond, i) => (
-                  <span key={i} className="rounded bg-[var(--accent-cyan)]/10 px-2 py-0.5 text-xs text-[var(--accent-cyan)]">
+                  <span key={i} className="rounded bg-teal-500/10 px-2 py-0.5 text-xs text-[var(--accent-cyan)]">
                     {cond}
                   </span>
                 ))}

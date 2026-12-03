@@ -63,7 +63,7 @@ export function AdminDashboard() {
         </Card>
         <Card className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-cyan)]/15 text-[var(--accent-cyan)]"><TrendingUp className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-500/15 text-[var(--accent-cyan)]"><TrendingUp className="h-5 w-5" /></div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Total Volume</p>
               <p className="text-2xl font-bold text-[var(--text-primary)]">₦{((revenue?.totals.consultationVolume || 0) + (revenue?.totals.pharmacyOrderVolume || 0)).toLocaleString()}</p>
@@ -72,7 +72,7 @@ export function AdminDashboard() {
         </Card>
         <Card className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]"><Wallet className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-[var(--accent-gold)]"><Wallet className="h-5 w-5" /></div>
             <div>
               <p className="text-xs uppercase tracking-[0.2em] text-[var(--text-muted)]">Wallet Balance</p>
               <p className="text-2xl font-bold text-[var(--text-primary)]">₦{(revenue?.adminWalletBalance || 0).toLocaleString()}</p>
@@ -116,7 +116,7 @@ export function AdminDashboard() {
               <span className="text-sm text-[var(--text-secondary)]">Top-up Volume</span>
               <span className="font-bold text-[var(--text-primary)]">₦{(revenue?.totals.topupVolume || 0).toLocaleString()}</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl border border-[var(--accent-cyan)]/30 bg-[var(--accent-cyan)]/5 p-3">
+            <div className="flex items-center justify-between rounded-xl border border-teal-500/30 bg-teal-500/5 p-3">
               <span className="text-sm font-medium text-[var(--accent-cyan)]">Platform Revenue (Commission)</span>
               <span className="font-bold text-[var(--accent-cyan)]">₦{(revenue?.totals.platformRevenue || 0).toLocaleString()}</span>
             </div>
@@ -159,7 +159,7 @@ export function AdminDashboard() {
           {revenue?.transactions?.length ? revenue.transactions.slice(0, 10).map((tx) => (
             <div key={tx._id} className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--bg-input)] p-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-cyan)]/10 text-[var(--accent-cyan)]"><Activity className="h-4 w-4" /></div>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/10 text-[var(--accent-cyan)]"><Activity className="h-4 w-4" /></div>
                 <div>
                   <p className="text-sm font-medium text-[var(--text-primary)]">{tx.type || tx.purpose || "Transaction"}</p>
                   <p className="text-xs text-[var(--text-muted)]">{tx.reference?.slice(0, 20)}…</p>

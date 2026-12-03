@@ -25,7 +25,7 @@ interface DoctorCardProps {
 
 export function DoctorCard({ doctor, selected = false, onSelect }: DoctorCardProps) {
   return (
-    <Card className={`h-full border ${selected ? "border-cyan/50 bg-[var(--accent-cyan)]/10" : "border-[var(--border)] bg-[var(--bg-card)]"}`}>
+    <Card className={`h-full border ${selected ? "border-teal-500/50 bg-teal-500/10" : "border-[var(--border)] bg-[var(--bg-card)]"}`}>
       <div className="flex h-full flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div>
