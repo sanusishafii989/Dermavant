@@ -40,7 +40,15 @@ In the **Dermavant Vercel project**, create a **private** Blob store under **Sto
 
 ### Video-call TURN relay
 
-Calls use Metered TURN credentials when configured, which helps on networks that block direct peer connections. Set the server-only `METERED_APP_NAME` and `METERED_API_KEY` variables in Vercel and local development. Use the credential-scoped API key for Metered's Get TURN Credentials endpoint; do not use a global account secret or expose either value with a `NEXT_PUBLIC_` prefix. Without these variables, calls fall back to STUN and may fail on restricted Wi-Fi.
+Calls use a self-hosted coturn relay when configured, which helps on networks that block direct peer connections. Deploy coturn on a public Linux VM with a static public IP and a TLS certificate for its hostname. Configure coturn with TURN REST authentication (`use-auth-secret` and `static-auth-secret`), TLS on TCP 443, and a restricted UDP relay port range. Allow TCP 443, UDP/TCP 3478, and the chosen relay port range in the VM firewall. Keep HTTPS app traffic and TURN/TLS on separate public IPs or route them with a tested layer-4 proxy.
+
+Set these server-only variables in Vercel (Production and Preview) and local development:
+
+- `TURN_URLS`: comma-separated URLs, for example `turn:turn.example.com:3478?transport=udp,turn:turn.example.com:3478?transport=tcp,turns:turn.example.com:443?transport=tcp`.
+- `TURN_SHARED_SECRET`: the same long random secret configured as coturn's `static-auth-secret`.
+- `TURN_CREDENTIAL_TTL_SECONDS`: optional credential lifetime; defaults to 3600 seconds and is limited to 10 minutes–24 hours.
+
+Dermavant issues short-lived, HMAC-SHA1 TURN credentials only to an authenticated participant in the paid appointment. Do not use `NEXT_PUBLIC_` prefixes for these values. Without them, calls fall back to STUN and may fail on restricted Wi-Fi. A self-hosted TURN relay keeps call media within infrastructure you control; the VM and network still need to be provisioned and monitored.
 
 ---
 

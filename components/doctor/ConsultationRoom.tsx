@@ -139,11 +139,11 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
       iceServersRef.current = data.iceServers as RTCIceServer[];
       const configured = data.configured === true;
       turnConfiguredRef.current = configured;
-      setRelayWarning(configured ? "" : "TURN relay is not configured. Calls may fail on campus or restricted Wi-Fi.");
+      setRelayWarning(configured ? "" : "The Dermavant TURN server is not configured. Calls may fail on campus or restricted Wi-Fi.");
     } catch (error) {
       iceConfigLoadedRef.current = false;
       turnConfiguredRef.current = false;
-      setRelayWarning(error instanceof Error ? error.message : "TURN relay configuration is unavailable. Calls may fail on restricted Wi-Fi.");
+      setRelayWarning(error instanceof Error ? error.message : "TURN server configuration is unavailable. Calls may fail on restricted Wi-Fi.");
     }
   }, [appointmentId]);
 
@@ -167,7 +167,7 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
         setCallState("error");
         setRoomError(turnConfiguredRef.current
           ? "The call could not connect through the relay. Retry the call or switch networks."
-          : "This network may block direct calls. Configure Metered TURN in Vercel, then retry the call.");
+          : "This network may block direct calls. Configure the Dermavant TURN server in Vercel, then retry the call.");
       }
       if (peer.connectionState === "disconnected") setCallState("waiting");
     };
