@@ -37,22 +37,22 @@ test("maskEmailAddress hides inner characters safely", () => {
 
 test("buildCallAlertEmailContent creates safe HTML & direct answer link", () => {
   const content = buildCallAlertEmailContent({
-    appUrl: "https://dermavant.vercel.app/",
+    appUrl: "https://aetherishealth.com/",
     recipientName: "Bilal Faruq",
     callerName: "Dr. Abdullahi",
     appointmentId: "6b11daa71849655284422711",
     recipientRole: "patient",
     callType: "video",
   });
-  assert.equal(content.joinUrl, "https://dermavant.vercel.app/patient/consultation/6b11daa71849655284422711?answer=1");
+  assert.equal(content.joinUrl, "https://aetherishealth.com/patient/consultation/6b11daa71849655284422711?answer=1");
   assert.match(content.subject, /Dr. Abdullahi/);
   assert.match(content.html, /Answer &amp; Join Consultation/);
 });
 
 test("resolvePublicAppUrl prefers NEXT_PUBLIC_APP_URL cleanly", () => {
   assert.equal(
-    resolvePublicAppUrl({ NEXT_PUBLIC_APP_URL: "https://dermavant.vercel.app/" }),
-    "https://dermavant.vercel.app"
+    resolvePublicAppUrl({ NEXT_PUBLIC_APP_URL: "https://aetherishealth.com/" }),
+    "https://aetherishealth.com"
   );
   assert.equal(
     resolvePublicAppUrl({ VERCEL_URL: "dermavant-preview.vercel.app" }),

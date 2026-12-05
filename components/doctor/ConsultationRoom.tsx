@@ -639,7 +639,7 @@ export function ConsultationRoom({ appointmentId, patientName, doctorName, type,
           `Recipient is offline — instant call alert emailed to ${offerResult.emailAlert.recipientMasked}.`
         );
       } else if (offerResult?.recipientOnline) {
-        setDeliveryNotice("Recipient is online — ringing on their Dermavant device now.");
+        setDeliveryNotice("Recipient is online — ringing on their Aetheris Health device now.");
       } else if (offerResult?.emailAlert?.reason) {
         setDeliveryNotice(offerResult.emailAlert.reason);
       }

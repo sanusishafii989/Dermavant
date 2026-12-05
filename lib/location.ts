@@ -17,8 +17,8 @@ export async function geocodeAddress(address: string): Promise<GeocodeResult | n
     method: "GET",
     headers: {
       Accept: "application/json",
-      "User-Agent": "Dermavant/1.0 (+https://dermavant.vercel.app)",
-      Referer: "https://dermavant.vercel.app",
+      "User-Agent": "Aetheris Health/1.0 (+https://aetherishealth.com)",
+      Referer: "https://aetherishealth.com",
     },
   });
 

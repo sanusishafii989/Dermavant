@@ -36,7 +36,9 @@ export async function GET() {
         ? { doctor_id: profile._id as any, consultation_status: "scheduled", payment_status: "paid" }
         : { patient_id: profile._id as any, consultation_status: "scheduled", payment_status: "paid" };
 
-    const appointments = await Appointment.find(appointmentFilter as any).lean();
+    const appointments = await Appointment.find(appointmentFilter as any)
+      .select("_id doctor_id patient_id type")
+      .lean();
     if (appointments.length === 0) {
       return NextResponse.json({ ok: true, incomingCall: null });
     }

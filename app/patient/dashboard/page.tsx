@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { PortalDashboardShell } from "@/components/layout/PortalDashboardShell";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -13,62 +12,68 @@ import { StatusAlert } from "@/components/ui/StatusAlert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { patientNavLinks } from "@/lib/portal-nav";
 import { connectDB } from "@/lib/db";
-import { Appointment, Patient, PharmacyOrder, User, Wallet, AIReport } from "@/models";
-import { Calendar, Wallet as WalletIcon, Package, Brain, Plus, Activity, Clock, ChevronRight } from "lucide-react";
+import { Appointment, Patient, User, Wallet } from "@/models";
+import { Calendar, Package, Brain, Plus, Activity, Clock, ChevronRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function PatientDashboardPage() {
-  const user = await currentUser();
-
-  if (!user) {
+  const { userId } = await auth();
+  if (!userId) {
     redirect("/sign-in");
   }
 
-  const fullName =
-    user.fullName ||
-    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-    "Patient";
-
+  let fullName = "Patient";
   let upcomingCount = 0;
   let walletBalance = 0;
-  let activeOrders = 0;
-  let aiReportsCount = 0;
   let recentAppointments: any[] = [];
   let dashboardDataUnavailable = false;
 
   try {
     await connectDB();
-    const userDoc = await User.findOne({ clerkId: user.id }).lean();
+    const userDoc = await User.findOne({ clerkId: userId })
+      .select("_id fullName")
+      .lean();
+
+    if (userDoc?.fullName) {
+      fullName = userDoc.fullName;
+    } else {
+      const clerkUser = await currentUser();
+      if (clerkUser) {
+        fullName =
+          clerkUser.fullName ||
+          [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
+          "Patient";
+      }
+    }
+
     const patient = userDoc
-      ? await Patient.findOne({ user_id: userDoc._id as any }).lean()
+      ? await Patient.findOne({ user_id: userDoc._id as any }).select("_id").lean()
       : null;
 
     if (patient && userDoc) {
-      upcomingCount = await Appointment.countDocuments({
-        patient_id: patient._id as any,
-        consultation_status: "scheduled",
-      } as any);
+      const [upcomingRes, recentRes, walletRes] = await Promise.all([
+        Appointment.countDocuments({
+          patient_id: patient._id as any,
+          consultation_status: "scheduled",
+          deleted_at: null,
+        } as any),
+        Appointment.find({
+          patient_id: patient._id as any,
+          deleted_at: null,
+        } as any)
+          .select("_id type date time consultation_status created_at")
+          .sort({ date: -1, created_at: -1 })
+          .limit(3)
+          .lean(),
+        Wallet.findOne({ ownerId: userDoc._id as any })
+          .select("balance")
+          .lean(),
+      ]);
 
-      recentAppointments = await Appointment.find({
-        patient_id: patient._id as any,
-        deleted_at: null,
-      } as any)
-        .sort({ date: -1, created_at: -1 })
-        .limit(3)
-        .lean();
-
-      const wallet = await Wallet.findOne({ ownerId: userDoc._id as any }).lean();
-      if (wallet) walletBalance = wallet.balance ?? 0;
-
-      activeOrders = await PharmacyOrder.countDocuments({
-        patient_id: patient._id as any,
-        delivery_status: { $in: ["pending", "processing", "shipped"] },
-      } as any);
-
-      aiReportsCount = await AIReport.countDocuments({
-        patient_id: patient._id as any,
-      } as any);
+      upcomingCount = upcomingRes;
+      recentAppointments = recentRes;
+      if (walletRes) walletBalance = walletRes.balance ?? 0;
     }
   } catch (error) {
     dashboardDataUnavailable = true;
@@ -92,13 +97,13 @@ export default async function PatientDashboardPage() {
   );
 
   return (
-    <PortalDashboardShell 
-      title="Patient Portal" 
+    <PortalDashboardShell
+      title="Patient Portal"
       links={patientNavLinks}
       primaryAction={primaryAction}
     >
       <div className="space-y-5 sm:space-y-8 max-w-5xl mx-auto">
-        <PageHeader 
+        <PageHeader
           title={`Welcome, ${fullName}`}
           description="Manage your health, appointments, and prescriptions from one secure location."
           actions={
@@ -116,10 +121,9 @@ export default async function PatientDashboardPage() {
           />
         )}
 
-        {/* Highlighted Next Action Area */}
         {!dashboardDataUnavailable && upcomingCount === 0 && (
-          <StatusAlert 
-            variant="info" 
+          <StatusAlert
+            variant="info"
             title="You're up to date"
             description="You don't have any upcoming appointments. If you're feeling unwell, try our AI Consultation for instant triage."
             className="mb-0"
@@ -153,7 +157,6 @@ export default async function PatientDashboardPage() {
         </div>
 
         <div className="grid gap-5 sm:gap-8 md:grid-cols-2">
-          {/* Quick Links Group */}
           <div className="space-y-4">
             <SectionHeader title="Quick Actions" />
             <div className="grid grid-cols-2 gap-4">
@@ -176,10 +179,9 @@ export default async function PatientDashboardPage() {
             </div>
           </div>
 
-          {/* Recent Activity */}
           <div className="space-y-4">
-            <SectionHeader 
-              title="Recent Activity" 
+            <SectionHeader
+              title="Recent Activity"
               actions={
                 <Button variant="ghost" size="sm" asChild>
                   <Link href="/patient/dashboard/medical-history">View all</Link>
@@ -188,8 +190,8 @@ export default async function PatientDashboardPage() {
             />
             {recentAppointments.length > 0 ? (
               <MobileList>
-                {recentAppointments.map(apt => (
-                  <MobileListItem 
+                {recentAppointments.map((apt) => (
+                  <MobileListItem
                     key={apt._id.toString()}
                     icon={<Activity className="h-5 w-5" />}
                     title={`${((apt.type as string) || "video").replace(/^\w/, (c) => c.toUpperCase())} Consultation`}
@@ -206,7 +208,7 @@ export default async function PatientDashboardPage() {
                 ))}
               </MobileList>
             ) : (
-              <EmptyState 
+              <EmptyState
                 icon={<Clock className="h-6 w-6" />}
                 title="No recent activity"
                 description="Your recent appointments and reports will appear here."

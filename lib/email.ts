@@ -34,7 +34,7 @@ export async function sendTransactionalEmail(params: {
 
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
-    const from = process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "Dermavant <onboarding@resend.dev>";
+    const from = process.env.RESEND_FROM_EMAIL?.trim() || process.env.EMAIL_FROM?.trim() || "Aetheris Health <onboarding@resend.dev>";
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -77,7 +77,7 @@ export async function sendTransactionalEmail(params: {
   const brevoKey = process.env.BREVO_API_KEY?.trim();
   if (brevoKey) {
     const senderEmail = process.env.EMAIL_FROM?.trim() || process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "sanusishafii989@gmail.com";
-    const senderName = process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || "Dermavant";
+    const senderName = process.env.NEXT_PUBLIC_COMPANY_NAME?.trim() || "Aetheris Health";
     try {
       const response = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",

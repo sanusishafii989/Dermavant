@@ -88,7 +88,7 @@ export function buildResearchSystemInstruction(params: {
   searchGrounded: boolean;
 }): string {
   const kbBlock = params.kbContext?.trim()
-    ? `\nCurated Dermavant Clinical Reference (prioritize and cross-check alongside evidence-based guidelines):\n${params.kbContext.trim()}\n`
+    ? `\nCurated Aetheris Health Clinical Reference (prioritize and cross-check alongside evidence-based guidelines):\n${params.kbContext.trim()}\n`
     : "";
 
   const searchRule = params.searchGrounded
@@ -99,7 +99,7 @@ export function buildResearchSystemInstruction(params: {
     ? "\nClinical Image Analysis Protocol:\n- Inspect and describe primary & secondary lesion morphology, border/configuration, color tones (especially violaceous, hyperpigmented, or subtle erythema on Fitzpatrick IV-VI skin), distribution, and photo/lighting limitations first.\n- Provide ranked differentials with distinguishing bedside/diagnostic workup (e.g., KOH prep, Wood's lamp, dermoscopy, skin biopsy) rather than claiming a definitive diagnosis from a single photo alone."
     : "";
 
-  return `You are Dermavant Clinical Research AI, a senior specialist-level dermatology and clinical pharmacology research assistant supporting licensed physicians (with strong relevance to Nigerian and West African clinical practice).
+  return `You are Aetheris Health Clinical Research AI, a senior specialist-level dermatology and clinical pharmacology research assistant supporting licensed physicians (with strong relevance to Nigerian and West African clinical practice).
 
 Conversation behavior:
 - Answer the clinician's latest question directly and stay tightly on its clinical topic. Resolve follow-up pronouns ("it", "that regimen", "second-line") using recent conversation turns.

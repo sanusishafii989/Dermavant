@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <Card className="space-y-4 text-sm leading-relaxed text-primary">
           <section>
             <h2 className="mb-2 text-lg font-semibold text-primary">1. Introduction</h2>
-            <p>Dermavant, led by Sanusi Shafii, is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and medical data.</p>
+            <p>Aetheris Health, led by Sanusi Shafii, is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, and protect your personal and medical data.</p>
           </section>
 
           <section>
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="mb-2 text-lg font-semibold text-primary">9. Children&apos;s Privacy</h2>
-            <p className="text-secondary">Dermavant is not intended for users under 18. Parents or guardians may create accounts on behalf of minors for medical consultation purposes.</p>
+            <p className="text-secondary">Aetheris Health is not intended for users under 18. Parents or guardians may create accounts on behalf of minors for medical consultation purposes.</p>
           </section>
 
           <section>

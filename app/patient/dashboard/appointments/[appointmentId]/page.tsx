@@ -1,6 +1,6 @@
 import Link from "next/link";
 import mongoose from "mongoose";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import {
   ArrowLeft,
@@ -75,14 +75,14 @@ export default async function PatientAppointmentDetailPage({
 }) {
   const { appointmentId } = await params;
 
-  const user = await currentUser();
-  if (!user) {
+  const { userId } = await auth();
+  if (!userId) {
     redirect("/sign-in");
   }
 
   await connectDB();
 
-  const userDoc = await User.findOne({ clerkId: user.id }).lean();
+  const userDoc = await User.findOne({ clerkId: userId }).select("_id role").lean();
   if (!userDoc || userDoc.role !== "patient") {
     redirect("/patient/dashboard");
   }

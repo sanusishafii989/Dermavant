@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { PortalDashboardShell } from "@/components/layout/PortalDashboardShell";
 import { Badge } from "@/components/ui/Badge";
@@ -11,70 +11,77 @@ import { pharmacyNavLinks } from "@/lib/portal-nav";
 import { ROLE_DASHBOARD } from "@/lib/roles";
 import { ensurePartnerProfile } from "@/lib/ensure-partner";
 import { connectDB } from "@/lib/db";
-import { Medicine, Partner, Patient, PharmacyOrder, User } from "@/models";
+import { Medicine, Patient, PharmacyOrder, User } from "@/models";
 import { Package, ClipboardList, TrendingUp, Clock } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function PharmacyDashboardPage() {
-  const user = await currentUser();
-
-  if (!user) {
+  const { userId } = await auth();
+  if (!userId) {
     redirect("/sign-in");
   }
 
-  // Enforce role — redirect if not a partner
-  const userRole = (user as any)?.publicMetadata?.role;
-  if (userRole && userRole !== "partner") {
-    redirect(ROLE_DASHBOARD[userRole as keyof typeof ROLE_DASHBOARD] || "/");
+  await connectDB();
+  const userDoc = await User.findOne({ clerkId: userId })
+    .select("_id fullName role")
+    .lean();
+
+  if (userDoc?.role && userDoc.role !== "partner") {
+    redirect(ROLE_DASHBOARD[userDoc.role as keyof typeof ROLE_DASHBOARD] || "/");
   }
 
-  const fullName =
-    user.fullName ||
-    [user.firstName, user.lastName].filter(Boolean).join(" ") ||
-    "Partner";
+  let fullName = userDoc?.fullName || "Partner";
+  if (!userDoc?.fullName) {
+    const user = await currentUser();
+    if (!user) redirect("/sign-in");
+    const userRole = (user as any)?.publicMetadata?.role;
+    if (userRole && userRole !== "partner") {
+      redirect(ROLE_DASHBOARD[userRole as keyof typeof ROLE_DASHBOARD] || "/");
+    }
+    fullName =
+      user.fullName ||
+      [user.firstName, user.lastName].filter(Boolean).join(" ") ||
+      "Partner";
+  }
 
-  await connectDB();
-
-  const userDoc = await User.findOne({ clerkId: user.id }).lean();
   const partner = userDoc ? await ensurePartnerProfile(userDoc as any) : null;
 
   let totalMedicines = 0;
-  let totalInventory = 0;
   let pendingOrders = 0;
   let activeOrders = 0;
   let totalRevenue = 0;
   let recentOrders: any[] = [];
 
   if (partner) {
-    totalMedicines = await Medicine.countDocuments({ partner_id: partner._id, status: "active" } as any);
-    
-    const meds = await Medicine.find({ partner_id: partner._id, status: "active" } as any).lean();
-    totalInventory = meds.reduce((sum, m) => sum + (m.quantity || 0), 0);
+    const [medsCount, orders] = await Promise.all([
+      Medicine.countDocuments({ partner_id: partner._id, status: "active" } as any),
+      PharmacyOrder.find({ partner_id: partner._id } as any)
+        .select("_id patient_id delivery_status payment_status total created_at")
+        .sort({ created_at: -1 })
+        .lean(),
+    ]);
 
-    const orders = await PharmacyOrder.find({ partner_id: partner._id } as any)
-      .sort({ created_at: -1 })
-      .lean();
-
+    totalMedicines = medsCount;
     pendingOrders = orders.filter((o) => o.delivery_status === "pending").length;
     activeOrders = orders.filter((o) => ["pending", "processing", "shipped"].includes(o.delivery_status)).length;
     totalRevenue = orders
       .filter((o) => o.payment_status === "paid")
       .reduce((sum, o) => sum + (o.total || 0), 0);
 
-    recentOrders = orders.slice(0, 5);
-
-    // Get patient names for recent orders
-    const patientIds = [...new Set(recentOrders.map((o) => o.patient_id?.toString()))];
-    const patients = await Promise.all(
-      patientIds.map((id) => id ? Patient.findById(id).lean() : null)
-    );
-    const patientUserIds = [...new Set(patients.filter(Boolean).map((p: any) => p.user_id?.toString()))];
-    const patientUsers = await User.find({ _id: { $in: patientUserIds } }).lean();
+    const topOrders = orders.slice(0, 5);
+    const patientIds = [...new Set(topOrders.map((o) => o.patient_id?.toString()).filter(Boolean))];
+    const patients = patientIds.length
+      ? await Patient.find({ _id: { $in: patientIds } } as any).select("_id user_id").lean()
+      : [];
+    const patientUserIds = [...new Set(patients.map((p: any) => p.user_id?.toString()).filter(Boolean))];
+    const patientUsers = patientUserIds.length
+      ? await User.find({ _id: { $in: patientUserIds } } as any).select("_id fullName").lean()
+      : [];
     const userMap = new Map(patientUsers.map((u) => [u._id.toString(), u]));
-    const patientMap = new Map(patients.filter(Boolean).map((p: any) => [p._id.toString(), p]));
+    const patientMap = new Map(patients.map((p: any) => [p._id.toString(), p]));
 
-    recentOrders = recentOrders.map((o) => {
+    recentOrders = topOrders.map((o) => {
       const patient = patientMap.get(o.patient_id?.toString());
       const patientUser = patient ? userMap.get(patient.user_id?.toString()) : null;
       return {
@@ -88,7 +95,7 @@ export default async function PharmacyDashboardPage() {
   return (
     <PortalDashboardShell title="E-Pharmacy Portal" links={pharmacyNavLinks}>
       <div className="space-y-6 max-w-5xl mx-auto">
-        <PageHeader 
+        <PageHeader
           title={`Welcome back, ${fullName}`}
           description="Manage inventory, process orders, and view your revenue stream."
           actions={
@@ -154,17 +161,9 @@ export default async function PharmacyDashboardPage() {
         </div>
 
         <div className="space-y-4">
-          <SectionHeader 
-            title="Recent orders"
-            description="Latest pharmacy orders"
-          />
-
+          <SectionHeader title="Recent orders" description="Latest pharmacy orders" />
           {recentOrders.length === 0 ? (
-            <EmptyState 
-              title="No orders yet"
-              description="Orders will appear here when patients purchase medicines."
-              className="py-12"
-            />
+            <EmptyState title="No orders yet" description="Orders will appear here when patients purchase medicines." className="py-12" />
           ) : (
             <MobileList>
               {recentOrders.map((order) => (

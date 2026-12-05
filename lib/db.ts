@@ -18,7 +18,6 @@ if (!global.mongoose) {
 
 export async function connectDB(): Promise<typeof mongoose> {
   const MONGODB_URI = process.env.MONGODB_URI?.trim();
-
   if (!MONGODB_URI) {
     throw new Error("Please define the MONGODB_URI environment variable");
   }
@@ -32,6 +31,10 @@ export async function connectDB(): Promise<typeof mongoose> {
       .connect(MONGODB_URI, {
         bufferCommands: true,
         autoIndex: false,
+        maxPoolSize: 10,
+        minPoolSize: 1,
+        connectTimeoutMS: 8000,
+        socketTimeoutMS: 20000,
         serverSelectionTimeoutMS: 10000,
       })
       .catch((error) => {

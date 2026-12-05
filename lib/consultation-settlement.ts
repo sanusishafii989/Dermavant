@@ -32,7 +32,7 @@ export async function settlePaidConsultation(appointmentId: string) {
       await WalletTransaction.create({
         wallet_id: doctorWallet._id, patient_id: appointment.patient_id, type: "consultation_fee", amount: doctorAmount,
         direction: "credit", currency: "NGN", status: "completed", reference: doctorReference,
-        description: `Consultation earnings — ${doctorUser?.fullName || "Dermavant patient"}`,
+        description: `Consultation earnings — ${doctorUser?.fullName || "Aetheris Health patient"}`,
         metadata: { appointment_id: appointment._id.toString(), gross_amount: amount, commission_rate: COMMISSION.DOCTOR_RATE, commission_amount: commission, source: "consultation_earning" },
       } as any);
       await Wallet.updateOne({ _id: doctorWallet._id as any }, { $inc: { balance: doctorAmount } });

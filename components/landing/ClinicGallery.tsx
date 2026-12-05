@@ -101,7 +101,7 @@ export function ClinicGallery() {
               Technology built to strengthen doctors, nurses, and patients
             </h2>
             <p className="mt-3 text-base text-secondary">
-              Dermavant pairs multimodal AI triage with real clinical teams so patients receive earlier answers and safer prescriptions.
+              Aetheris Health pairs multimodal AI triage with real clinical teams so patients receive earlier answers and safer prescriptions.
             </p>
           </div>
 

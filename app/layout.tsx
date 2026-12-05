@@ -3,34 +3,30 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { RegisterSW } from "@/components/pwa/RegisterSW";
-import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
-const devFestMode = process.env.NEXT_PUBLIC_DEVFEST_MODE !== "false";
-
 export const metadata: Metadata = {
-  title: devFestMode
-    ? "Dermavant — GDG Yola DevFest 2026"
-    : "Dermavant — AI Dermatology & Digital Healthcare",
+  title: "Aetheris Health Ecosystem — AI Dermatology & Digital Healthcare",
   description:
-    devFestMode
-      ? "Built by Sanusi Shafii for GDG Yola DevFest 2026, powered by free Google Gemini multimodal skin triage."
-      : "Connecting patients to instant dermatological triage, licensed doctors, and verified medicine — all in one platform.",
+    "Aetheris Health Ecosystem connects patients to multimodal AI skin triage, licensed clinicians, and QR-verified e-pharmacy care.",
   manifest: "/manifest.json",
   icons: {
     icon: [
+      { url: "/logo-mark.svg", type: "image/svg+xml" },
       { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/favicon-16.png", sizes: "16x16", type: "image/png" },
     ],
@@ -39,14 +35,14 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Dermavant",
+    title: "Aetheris Health",
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0F17" },
+    { media: "(prefers-color-scheme: dark)", color: "#070B12" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -73,7 +69,7 @@ export default function RootLayout({
         <head>
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(){try{var t=localStorage.getItem('theme');if(t==='light'||(!t&&window.matchMedia('(prefers-color-scheme: light)').matches)){document.documentElement.classList.remove('dark');}else{document.documentElement.classList.add('dark');}}catch(e){}})();`,
+              __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="light"||(!t&&window.matchMedia("(prefers-color-scheme: light)").matches)){document.documentElement.classList.remove("dark");}else{document.documentElement.classList.add("dark");}}catch(e){}})();`,
             }}
           />
         </head>

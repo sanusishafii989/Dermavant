@@ -1,21 +1,21 @@
-# Dermavant
+# Aetheris Health
 
 **Free Google Gemini-Powered Dermatology Triage & Digital Healthcare Ecosystem** — connecting patients to preliminary multimodal skin triage, licensed doctors, nearby clinics/pharmacies, and verified medicine in one platform.
 
 **Author / Technical Lead:** Sanusi Shafii  
-**Showcase Event:** GDG Yola DevFest 2026
+**Showcase Event:** Aetheris Health Ecosystem
 
 ---
 
 ## Overview
 
-Access to dermatologists and verified medication is severely limited across many communities in Northern Nigeria and underserved regions. **Dermavant** combines free-tier Google AI tooling with a role-based digital health platform containing four access-controlled portals (**Patient**, **Doctor**, **E-Pharmacy Partner**, and **Admin**).
+Access to dermatologists and verified medication is severely limited across many communities in Northern Nigeria and underserved regions. **Aetheris Health** combines free-tier Google AI tooling with a role-based digital health platform containing four access-controlled portals (**Patient**, **Doctor**, **E-Pharmacy Partner**, and **Admin**).
 
 ### Free Google Tools Architecture
 
-Dermavant's AI and ML workflows depend exclusively on **free-tier Google tools**:
+Aetheris Health's AI and ML workflows depend exclusively on **free-tier Google tools**:
 
-| Tool | Role in Dermavant |
+| Tool | Role in Aetheris Health |
 |---|---|
 | **Google Gemini API (Free Tier)** | Multimodal skin image + text triage (`gemini-4-hydrogen`), structured JSON guardrails, and doctor research assistant via `@google/genai` |
 | **Gemini Embeddings (`gemini-embedding-2`)** | Vector RAG retrieval over 120+ condition-tagged dermatology reference chunks in `knowledge_base-1.json` |
@@ -36,7 +36,7 @@ Dermavant's AI and ML workflows depend exclusively on **free-tier Google tools**
 
 ### Private KYC document storage
 
-In the **Dermavant Vercel project**, create a **private** Blob store under **Storage** and connect it to the project. Vercel's current OIDC connection is supported by `@vercel/blob` and supplies short-lived credentials automatically; older token-based connections use `BLOB_READ_WRITE_TOKEN`. For local development, set up the store's supported credentials through the Vercel CLI (`vercel link`, then `vercel env pull`) and never commit secret values. Redeploy after connecting the store.
+In the **Aetheris Health Vercel project**, create a **private** Blob store under **Storage** and connect it to the project. Vercel's current OIDC connection is supported by `@vercel/blob` and supplies short-lived credentials automatically; older token-based connections use `BLOB_READ_WRITE_TOKEN`. For local development, set up the store's supported credentials through the Vercel CLI (`vercel link`, then `vercel env pull`) and never commit secret values. Redeploy after connecting the store.
 
 ---
 
@@ -44,7 +44,7 @@ In the **Dermavant Vercel project**, create a **private** Blob store under **Sto
 
 ```bash
 git clone https://github.com/sanusishafii989/Dermavant.git
-cd Dermavant
+cd Aetheris Health
 npm install
 npm run typecheck
 npm run lint
@@ -57,4 +57,4 @@ npm run dev
 ## Author
 
 **Sanusi Shafii** — Creator & Technical Lead  
-Built for **GDG Yola DevFest 2026**
+Built for **Aetheris Health Ecosystem**

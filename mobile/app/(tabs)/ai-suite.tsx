@@ -17,7 +17,7 @@ export default function MobileAISuiteScreen() {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: 'Hello! I am your Dermavant Clinical AI assistant. Describe your symptoms or questions below.',
+      text: 'Hello! I am your Aetheris Health Clinical AI assistant. Describe your symptoms or questions below.',
     },
   ]);
   const [input, setInput] = useState('');

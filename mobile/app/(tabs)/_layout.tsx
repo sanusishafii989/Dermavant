@@ -35,7 +35,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          headerTitle: 'Dermavant Portal',
+          headerTitle: 'Aetheris Health Portal',
           tabBarIcon: ({ color, focused }) => (
             <Text style={[styles.tabIconText, { color }]}>{focused ? '🏠' : '🏚️'}</Text>
           ),

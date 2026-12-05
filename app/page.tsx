@@ -16,7 +16,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { LandingContactForm } from "@/components/landing/LandingContactForm";
-import { DermavantScene3D } from "@/components/landing/DermavantScene3D";
+import { LandingScene3D } from "@/components/landing/LandingScene3D";
 import { ClinicGallery } from "@/components/landing/ClinicGallery";
 import { SafeClinicalPhoto } from "@/components/landing/SafeClinicalPhoto";
 
@@ -25,25 +25,25 @@ const STEPS = [
     number: "01",
     title: "Create Your Account",
     description:
-      "Sign up as a patient, doctor, or pharmacy partner. Access your dedicated portal with clear consent and privacy protection.",
+      "Sign up as a patient, doctor, or pharmacy partner. Access your dedicated Aetheris Health portal with clear consent and privacy protection.",
   },
   {
     number: "02",
     title: "Run AI Skin Triage",
     description:
-      "Describe symptoms and share clear skin photos with Dermavant's Gemini triage suite to receive structured care guidance.",
+      "Describe symptoms and share clear skin photos with Aetheris Health multimodal triage to receive structured care guidance.",
   },
   {
     number: "03",
     title: "Consult Licensed Doctors",
     description:
-      "Connect with verified physicians via video, voice, or messaging and receive digital prescriptions in one medical timeline.",
+      "Connect with verified physicians via full-screen video, voice, or messaging and receive digital prescriptions in one timeline.",
   },
   {
     number: "04",
     title: "Verify & Collect Medicine",
     description:
-      "Order prescriptions from audited local pharmacies with QR verification, Paystack checkout, and continuous follow-ups.",
+      "Order prescriptions from audited local pharmacies with batch QR verification, Paystack checkout, and continuous follow-ups.",
   },
 ];
 
@@ -51,7 +51,7 @@ const ECOSYSTEM_HIGHLIGHTS = [
   {
     index: "01",
     title: "Multimodal Skin Triage",
-    detail: "Photo + symptom screening via Google Gemini",
+    detail: "Photo + symptom screening calibrated for diverse skin tones",
   },
   {
     index: "02",
@@ -70,21 +70,34 @@ const ECOSYSTEM_HIGHLIGHTS = [
   },
 ];
 
+const TEAM_MEMBERS = [
+  {
+    name: "Ibrahim Hassan Danhaire",
+    role: "CEO & Founder",
+    bio: "Leads company vision, clinical partnerships, healthcare strategy, and startup expansion across communities.",
+  },
+  {
+    name: "Sanusi Shafii",
+    role: "Software Development Lead",
+    bio: "Architects the full-stack ecosystem, multimodal AI triage, WebRTC telemedicine, and cloud infrastructure.",
+  },
+  {
+    name: "Ahmad",
+    role: "Technical Collaborator",
+    bio: "Drives systems collaboration, core workflow integration, quality verification, and technical delivery.",
+  },
+];
+
 export default function HomePage() {
-  const companyName = process.env.NEXT_PUBLIC_COMPANY_NAME || "Dermavant";
-  const companyTagline =
-    process.env.NEXT_PUBLIC_COMPANY_TAGLINE ||
-    "AI Dermatology & Digital Healthcare Ecosystem";
+  const companyName = "Aetheris Health";
+  const ecosystemName = "Aetheris Health Ecosystem";
+  const companyTagline = "AI Dermatology & Connected Digital Healthcare Ecosystem";
   const contactEmail =
-    process.env.NEXT_PUBLIC_CONTACT_EMAIL || "sanusishafii989@gmail.com";
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@aetherishealth.com";
   const contactPhone =
     process.env.NEXT_PUBLIC_CONTACT_PHONE || "+234 800 000 0000";
   const contactAddress =
     process.env.NEXT_PUBLIC_CONTACT_ADDRESS || "Yola, Adamawa State, Nigeria";
-  const founderName = process.env.NEXT_PUBLIC_FOUNDER_NAME || "Sanusi Shafii";
-  const founderTitle =
-    process.env.NEXT_PUBLIC_FOUNDER_TITLE ||
-    "Creator & Technical Lead — GDG Yola DevFest 2026";
   const socialGithub = process.env.NEXT_PUBLIC_SOCIAL_GITHUB;
   const socialTwitter = process.env.NEXT_PUBLIC_SOCIAL_TWITTER;
   const socialLinkedin = process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN;
@@ -105,7 +118,7 @@ export default function HomePage() {
             {/* Left Copy & Primary Action */}
             <div className="flex min-w-0 flex-col justify-center lg:col-span-5">
               <p className="text-xs font-medium tracking-[0.14em] text-accent-cyan uppercase">
-                GDG Yola DevFest 2026 · Powered by Google Gemini
+                {ecosystemName} · Connected Clinical Care
               </p>
 
               <h1 className="mt-4 text-4xl font-bold leading-[1.08] tracking-tight text-primary sm:text-5xl lg:text-[3.25rem] text-balance">
@@ -114,13 +127,13 @@ export default function HomePage() {
               </h1>
 
               <p className="mt-5 max-w-xl text-base leading-relaxed text-secondary sm:text-lg">
-                {companyName} connects patients, dermatologists, and audited pharmacies — combining interactive dermal triage, video consultations, and verified medicine in one continuous health platform.
+                {ecosystemName} connects patients, dermatologists, and audited pharmacies — combining interactive dermal triage, full-screen video consultations, and verified medicine in one unified health platform.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link href="/sign-up">
                   <Button variant="primary" size="lg" className="whitespace-nowrap">
-                    Start Free Triage
+                    Start Clinical Triage
                     <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
                   </Button>
                 </Link>
@@ -132,7 +145,7 @@ export default function HomePage() {
                 </a>
               </div>
 
-              {/* Real Human Care Team Strip */}
+              {/* Care Team Strip */}
               <div className="mt-10 flex items-center gap-4 border-t border-border pt-6">
                 <div className="flex -space-x-3 shrink-0">
                   {[
@@ -166,7 +179,7 @@ export default function HomePage() {
                     Patient · Doctor · Pharmacy · Admin
                   </p>
                   <p className="text-xs text-secondary">
-                    Supporting clinicians and communities across Yola and beyond
+                    Delivering trusted dermatological and primary care access
                   </p>
                 </div>
               </div>
@@ -174,7 +187,7 @@ export default function HomePage() {
 
             {/* Right Interactive Three.js 3D Dermal Scanner Viewport */}
             <div className="flex min-w-0 lg:col-span-7">
-              <DermavantScene3D />
+              <LandingScene3D />
             </div>
           </div>
 
@@ -193,7 +206,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2. Real Human Healthcare & Patient Photography Gallery */}
+      {/* 2. Clinical Healthcare & Patient Photography Gallery */}
       <ClinicGallery />
 
       {/* 3. Platform Features */}
@@ -219,11 +232,11 @@ export default function HomePage() {
                   01. Clinical AI Skin Triage
                 </h3>
                 <p className="mt-4 text-base leading-relaxed text-secondary">
-                  Dermavant analyzes patient symptom descriptions, clinical skin photos, and medical history via Google Gemini with condition-tagged dermatology RAG retrieval — giving clinicians an organized pre-visit summary instead of guesswork.
+                  {companyName} analyzes patient symptom descriptions, clinical skin photos, and medical history with condition-tagged dermatology RAG retrieval — giving clinicians an organized pre-visit summary instead of guesswork.
                 </p>
                 <ul className="mt-6 space-y-3">
                   {[
-                    "Multimodal image + symptom triage via @google/genai",
+                    "Multimodal image + symptom triage via Google Gemini",
                     "Grounded guidance across 120+ dermatological reference entries",
                     "Automated urgency sorting and specialist booking handoff",
                   ].map((item) => (
@@ -238,10 +251,10 @@ export default function HomePage() {
               <div className="w-full overflow-hidden rounded-2xl border border-border bg-surface shadow-theme">
                 <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
                   <span className="text-xs font-semibold text-primary">
-                    Dermavant Triage Summary
+                    {companyName} Triage Summary
                   </span>
                   <span className="font-mono text-xs text-accent-cyan">
-                    Gemini Clinical RAG
+                    Clinical RAG
                   </span>
                 </div>
                 <div className="grid gap-4 p-5 sm:grid-cols-12">
@@ -377,28 +390,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. About & Founder */}
+      {/* 5. About & Founding Leadership */}
       <section id="about" className="border-t border-border bg-surface-elevated py-20 md:py-24">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-start">
             <div className="min-w-0 lg:col-span-6">
               <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent-cyan">
-                About Dermavant
+                About {companyName}
               </p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight text-primary md:text-4xl text-balance">
-                Built by {founderName} for GDG Yola DevFest 2026
+                Digital healthcare infrastructure built for scale
               </h2>
               <p className="mt-5 text-base leading-relaxed text-secondary">
-                {companyName} is a digital healthcare and dermatology triage platform addressing long travel distances, limited specialist access, delayed skin screening, and unsafe self-medication across Nigeria and underserved communities.
+                {ecosystemName} is a digital healthcare and dermatology platform addressing long travel distances, limited specialist access, delayed screening, and unsafe self-medication.
               </p>
               <p className="mt-4 text-base leading-relaxed text-secondary">
-                Combining Google Gemini multimodal triage, grounded medical knowledge retrieval, licensed video consultations, OpenStreetMap clinic discovery, and QR-verified e-pharmacy logistics, {companyName} keeps patients and clinicians connected from first symptom to recovery.
+                Combining multimodal clinical triage, grounded medical knowledge retrieval, full-screen video consultations, OpenStreetMap clinic discovery, and QR-verified e-pharmacy logistics, {companyName} keeps patients and clinicians connected from first symptom to recovery.
               </p>
 
               <div className="mt-8 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm text-secondary">
                 {[
                   "Role-based 4-portal architecture",
-                  "Gemini multimodal skin triage",
+                  "Multimodal clinical skin triage",
                   "OpenStreetMap clinic locator",
                   "Paystack wallet & PDF records",
                 ].map((feature) => (
@@ -408,10 +421,8 @@ export default function HomePage() {
                   </div>
                 ))}
               </div>
-            </div>
 
-            <div className="min-w-0 space-y-6 lg:col-span-6">
-              <div className="relative h-72 w-full overflow-hidden rounded-2xl border border-border">
+              <div className="relative mt-8 h-64 w-full overflow-hidden rounded-2xl border border-border">
                 <SafeClinicalPhoto
                   src="/images/community-health.jpg"
                   alt="Healthcare worker demonstrating care guidance to a patient"
@@ -419,25 +430,37 @@ export default function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-                  <p className="text-xs font-medium text-teal-300">Community-Centered Care</p>
+                  <p className="text-xs font-medium text-teal-300">Connected Care Network</p>
                   <p className="mt-1 text-base font-semibold">
-                    Practical clinical tools built in Yola for everyday healthcare access
+                    Reliable clinical infrastructure bridging patients, specialists, and verified pharmacies
                   </p>
                 </div>
               </div>
+            </div>
 
-              <Card className="space-y-3">
+            <div className="min-w-0 space-y-4 lg:col-span-6">
+              <div>
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-accent-cyan">
-                  Creator & Technical Lead
+                  Leadership &amp; Engineering Team
                 </p>
-                <div>
-                  <h3 className="text-xl font-semibold text-primary">{founderName}</h3>
-                  <p className="text-sm text-secondary">{founderTitle}</p>
-                </div>
-                <p className="text-sm leading-relaxed text-secondary">
-                  &ldquo;We built Dermavant to ensure every Nigerian — regardless of location — has timely access to reliable dermatological guidance, licensed clinicians, and safe medication.&rdquo;
-                </p>
-              </Card>
+                <h3 className="mt-1 text-2xl font-bold text-primary">
+                  People building {ecosystemName}
+                </h3>
+              </div>
+
+              <div className="space-y-4">
+                {TEAM_MEMBERS.map((member) => (
+                  <Card key={member.name} className="space-y-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h4 className="text-lg font-semibold text-primary">{member.name}</h4>
+                      <span className="text-xs font-semibold uppercase tracking-[0.14em] text-accent-cyan">
+                        {member.role}
+                      </span>
+                    </div>
+                    <p className="text-sm leading-relaxed text-secondary">{member.bio}</p>
+                  </Card>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -451,10 +474,10 @@ export default function HomePage() {
               Contact
             </p>
             <h2 className="mt-2 text-3xl font-bold tracking-tight text-primary md:text-4xl">
-              Get in touch with the Dermavant team
+              Partner with the {companyName} team
             </h2>
             <p className="mt-3 text-secondary">
-              Questions about clinical partnerships, pharmacy onboarding, or DevFest 2026 showcase demos? Send a message below.
+              Questions about clinical partnerships, pharmacy onboarding, or enterprise deployments? Send us a message below.
             </p>
           </div>
 
@@ -548,7 +571,7 @@ export default function HomePage() {
               <img
                 src="/logo.svg"
                 alt={companyName}
-                width={154}
+                width={176}
                 height={34}
                 className="hidden h-8 w-auto dark:block"
               />
@@ -556,7 +579,7 @@ export default function HomePage() {
               <img
                 src="/logo-light.svg"
                 alt={companyName}
-                width={154}
+                width={176}
                 height={34}
                 className="block h-8 w-auto dark:hidden"
               />
@@ -576,7 +599,7 @@ export default function HomePage() {
                   How It Works
                 </a>
                 <a href="#about" className="block text-sm text-secondary hover:text-accent-cyan">
-                  About
+                  Leadership
                 </a>
               </div>
             </div>
@@ -611,7 +634,7 @@ export default function HomePage() {
 
           <div className="mt-8 border-t border-border pt-6 text-center">
             <p className="text-sm text-muted">
-              © 2026 {founderName} · Dermavant. Built for GDG Yola DevFest 2026.
+              © 2026 {ecosystemName}. Founded by Ibrahim Hassan Danhaire · Software Development Lead: Sanusi Shafii · Technical Collaborator: Ahmad.
             </p>
           </div>
         </div>

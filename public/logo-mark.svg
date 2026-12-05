@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Aetheris Health icon">
+  <defs>
+    <linearGradient id="aetheris-emblem" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0B1120" />
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#1E293B" stroke-width="1.5" />
+  <path d="M32 14L46.5 43H39.5L36.1 36H27.9L24.5 43H17.5L32 14ZM30.1 31H33.9L32 26.8L30.1 31Z" fill="url(#aetheris-emblem)" />
+  <path d="M18 47C22.8 49.8 27.4 50.6 32 50.6C36.6 50.6 41.2 49.8 46 47" stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round" />
+  <circle cx="49.5" cy="16.5" r="3.2" fill="#F59E0B" />
+</svg>

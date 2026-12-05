@@ -12,7 +12,7 @@ export default async function StartAIConsultationPage() {
       <div className="space-y-6 max-w-4xl mx-auto">
         <PageHeader
           title="AI Dermatology Consultation"
-          description="Explore free Google Gemini-powered skin image and symptom triage. This GDG Yola DevFest demonstration offers preliminary information, not a medical diagnosis."
+          description="Explore free Google Gemini-powered skin image and symptom triage. This Aetheris Health Ecosystem demonstration offers preliminary information, not a medical diagnosis."
         />
         <DevFestToolsCard />
         <AIConsultationTabs />

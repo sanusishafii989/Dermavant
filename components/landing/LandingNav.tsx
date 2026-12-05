@@ -18,11 +18,11 @@ export function LandingNav() {
   return (
     <header className="glass-bar sticky top-0 z-50 border-b border-[var(--border)]">
       <div className="mx-auto flex h-[calc(3.75rem+env(safe-area-inset-top))] max-w-7xl items-center justify-between gap-4 px-4 pt-[env(safe-area-inset-top)] sm:px-6 md:h-[4.5rem] md:gap-8">
-        <Link href="/" className="flex shrink-0 items-center whitespace-nowrap" aria-label="Dermavant home">
+        <Link href="/" className="flex shrink-0 items-center whitespace-nowrap" aria-label="Aetheris Health home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.svg"
-            alt="Dermavant"
+            alt="Aetheris Health"
             width={154}
             height={34}
             className="hidden h-7 w-auto sm:h-8 dark:block"
@@ -30,7 +30,7 @@ export function LandingNav() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-light.svg"
-            alt="Dermavant"
+            alt="Aetheris Health"
             width={154}
             height={34}
             className="block h-7 w-auto sm:h-8 dark:hidden"

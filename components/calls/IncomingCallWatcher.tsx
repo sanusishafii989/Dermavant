@@ -49,7 +49,9 @@ export function IncomingCallWatcher() {
 
     void checkIncoming();
     const intervalId = window.setInterval(() => {
-      void checkIncoming();
+      if (document.visibilityState === "visible") {
+        void checkIncoming();
+      }
     }, 3500);
 
     const onVisible = () => {
@@ -140,7 +142,7 @@ export function IncomingCallWatcher() {
             {incomingCall.callerName}
           </p>
           <p className="mt-0.5 text-xs text-secondary">
-            Waiting for you in the Dermavant consultation room
+            Waiting for you in the Aetheris Health consultation room
           </p>
         </div>
       </div>

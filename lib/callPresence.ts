@@ -53,7 +53,7 @@ export function resolvePublicAppUrl(env: Record<string, string | undefined> = pr
   const raw =
     env.NEXT_PUBLIC_APP_URL?.trim() ||
     (env.VERCEL_URL?.trim() ? `https://${env.VERCEL_URL.trim()}` : "") ||
-    "https://dermavant.vercel.app";
+    "https://aetherishealth.com";
   return raw.replace(/\/+$/, "");
 }
 
@@ -77,16 +77,16 @@ export function buildCallAlertEmailContent(params: {
   const cleanAppUrl = params.appUrl.replace(/\/+$/, "");
   const joinUrl = `${cleanAppUrl}/${params.recipientRole}/consultation/${params.appointmentId}?answer=1`;
   const callLabel = params.callType === "voice" ? "voice call" : "video consultation";
-  const subject = `Incoming Dermavant ${callLabel} from ${params.callerName}`;
+  const subject = `Incoming Aetheris Health ${callLabel} from ${params.callerName}`;
 
   const text = [
     `Hello ${params.recipientName || "there"},`,
     "",
-    `${params.callerName} just started a ${callLabel} on Dermavant and is waiting for you in the consultation room.`,
+    `${params.callerName} just started a ${callLabel} on Aetheris Health and is waiting for you in the consultation room.`,
     "",
     `Join the call right away: ${joinUrl}`,
     "",
-    "— Dermavant Telehealth",
+    "— Aetheris Health Telehealth",
   ].join("\n");
 
   const html = `<!doctype html>
@@ -94,13 +94,13 @@ export function buildCallAlertEmailContent(params: {
   <body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;padding:24px;">
     <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;padding:28px;">
       <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#0f766e;">
-        Dermavant Live Consultation Alert
+        Aetheris Health Live Consultation Alert
       </p>
       <h1 style="margin:0 0 12px;font-size:20px;line-height:1.3;color:#0f172a;">
         ${escapeHtml(params.callerName)} is calling you now
       </h1>
       <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#334155;">
-        Hello ${escapeHtml(params.recipientName || "there")}, your ${escapeHtml(callLabel)} room on Dermavant is active and waiting for you to join.
+        Hello ${escapeHtml(params.recipientName || "there")}, your ${escapeHtml(callLabel)} room on Aetheris Health is active and waiting for you to join.
       </p>
       <a href="${escapeHtml(joinUrl)}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;">
         Answer &amp; Join Consultation

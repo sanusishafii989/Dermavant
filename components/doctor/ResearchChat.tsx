@@ -764,7 +764,7 @@ export function ResearchChat() {
           </div>
         </div>
         <p className="mt-1.5 px-2 text-xs text-muted">
-          Grounded with Google Search &amp; Dermavant Dermatology KB. Verify dosing against primary prescribing references.
+          Grounded with Google Search &amp; Aetheris Health Dermatology KB. Verify dosing against primary prescribing references.
         </p>
       </div>
     </div>

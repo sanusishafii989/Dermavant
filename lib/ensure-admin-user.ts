@@ -22,7 +22,7 @@ export async function ensureAdminUser() {
   }
   const fullName = clerkUser.fullName ||
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ") ||
-    "Dermavant Admin";
+    "Aetheris Health Admin";
   const phone = clerkUser.primaryPhoneNumber?.phoneNumber || clerkUser.phoneNumbers[0]?.phoneNumber || "";
 
   await connectDB();

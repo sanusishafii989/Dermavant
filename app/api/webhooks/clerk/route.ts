@@ -160,7 +160,7 @@ export async function POST(req: Request) {
   await connectDB();
 
   const fullName =
-    [data.first_name, data.last_name].filter(Boolean).join(" ") || "Dermavant User";
+    [data.first_name, data.last_name].filter(Boolean).join(" ") || "Aetheris Health User";
   const email = data.email_addresses[0]?.email_address ?? "";
   const phone = data.phone_numbers[0]?.phone_number ?? "";
   const profilePhoto = data.image_url ?? undefined;

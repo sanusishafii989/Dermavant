@@ -16,7 +16,7 @@ export const DERMAVANT_STUDIO_CAPABILITIES: LiteLensSpec[] = [
     id: "dictation",
     index: "02",
     title: "Continuous Voice Dictation",
-    detail: "Speak naturally until finished; Dermavant transcribes clinical symptoms into the box.",
+    detail: "Speak naturally until finished; Aetheris Health transcribes clinical symptoms into the box.",
   },
   {
     id: "research",

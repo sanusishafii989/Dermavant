@@ -50,7 +50,7 @@ export default function MedicalHistoryPage() {
       const patientName =
         user?.fullName ||
         [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
-        "Dermavant Patient";
+        "Aetheris Health Patient";
 
       generateMedicalHistoryPDF({
         patientName,

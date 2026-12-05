@@ -81,14 +81,14 @@ export function QrVerifyModal({
     }
   }, [open, initialCode, initialMedicineId]);
 
-  const activeCode = result?.qrCode || codeInput || "DERMAVANT";
+  const activeCode = result?.qrCode || codeInput || "AETHERIS HEALTH";
   const matrix = useMemo(() => generateDeterministicQrMatrix(activeCode, 21), [activeCode]);
 
   return (
     <Modal open={open} onClose={onClose} title="Batch QR Authenticity Check">
       <div className="space-y-4">
         <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-          Verify batch authenticity, pharmacy NAFDAC/license status, and expiry date directly against Dermavant&apos;s pharmacy registry.
+          Verify batch authenticity, pharmacy NAFDAC/license status, and expiry date directly against Aetheris Health&apos;s pharmacy registry.
         </p>
 
         <form

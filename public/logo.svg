@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
-  <g transform="translate(2, 4)">
-    <path d="M20 2L36 10.5V22.5C36 31.4 29.1 37.8 20 40C10.9 37.8 4 31.4 4 22.5V10.5L20 2Z" stroke="#219EBC" stroke-width="2.2" stroke-linejoin="round" fill="#023047" fill-opacity="0.72"/>
-    <path d="M12 18C15.5 15.2 24.5 15.2 28 18" stroke="#67E8F9" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M11 23.5C15.5 20.8 24.5 20.8 29 23.5" stroke="#219EBC" stroke-width="1.8" stroke-linecap="round"/>
-    <rect x="18.2" y="12.5" width="3.6" height="16" rx="1.8" fill="#FFFFFF"/>
-    <rect x="12" y="18.7" width="16" height="3.6" rx="1.8" fill="#FFFFFF"/>
-    <circle cx="29" cy="11.5" r="2.6" fill="#FFB703"/>
-  </g>
-  <text x="50" y="30" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#FFFFFF" letter-spacing="-0.4">Dermavant</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 44" fill="none" role="img" aria-label="Aetheris Health">
+  <defs>
+    <linearGradient id="aetheris-mark-dark" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="40" height="40" rx="11" fill="#0F172A" stroke="#1E293B" stroke-width="1.5" />
+  <path d="M22 10L31.5 29H26.9L24.7 24.4H19.3L17.1 29H12.5L22 10ZM20.8 21.1H23.2L22 18.4L20.8 21.1Z" fill="url(#aetheris-mark-dark)" />
+  <path d="M12.5 31.5C15.8 33.4 18.9 33.9 22 33.9C25.1 33.9 28.2 33.4 31.5 31.5" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" />
+  <circle cx="33.5" cy="11.5" r="2.2" fill="#F59E0B" />
+  <text x="53" y="27" fill="#F8FAFC" font-family="'Plus Jakarta Sans', system-ui, -apple-system, sans-serif" font-size="19" font-weight="700" letter-spacing="-0.02em">
+    Aetheris <tspan fill="#2DD4BF" font-weight="600">Health</tspan>
+  </text>
 </svg>

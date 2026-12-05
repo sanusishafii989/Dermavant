@@ -23,7 +23,7 @@ export interface SidebarProps {
   className?: string;
 }
 
-export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderActions, className }: SidebarProps) {
+export function Sidebar({ links, title = "Aetheris Health", footer, mobileHeaderActions, className }: SidebarProps) {
   const rawPathname = usePathname();
   const pathname = rawPathname ?? "";
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -94,7 +94,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
         <>
           <Image
             src="/logo.svg"
-            alt="Dermavant"
+            alt="Aetheris Health"
             width={130}
             height={26}
             priority
@@ -102,7 +102,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
           />
           <Image
             src="/logo-light.svg"
-            alt="Dermavant"
+            alt="Aetheris Health"
             width={130}
             height={26}
             priority
@@ -151,7 +151,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
           </button>
           <div className="min-w-0 flex-1 px-1.5">
             <p className="truncate text-sm font-semibold leading-tight text-primary">{title}</p>
-            <p className="text-[11px] font-medium leading-tight text-accent-cyan">Dermavant</p>
+            <p className="text-[11px] font-medium leading-tight text-accent-cyan">Aetheris Health</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {mobileHeaderActions}
@@ -169,7 +169,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
               <div className="mb-6 flex items-center justify-between">
                 <Image
                   src="/logo.svg"
-                  alt="Dermavant"
+                  alt="Aetheris Health"
                   width={130}
                   height={26}
                   priority
@@ -177,7 +177,7 @@ export function Sidebar({ links, title = "Dermavant", footer, mobileHeaderAction
                 />
                 <Image
                   src="/logo-light.svg"
-                  alt="Dermavant"
+                  alt="Aetheris Health"
                   width={130}
                   height={26}
                   priority

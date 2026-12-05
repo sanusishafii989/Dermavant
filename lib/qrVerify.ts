@@ -69,7 +69,7 @@ function hashSeed(str: string): number {
 }
 
 export function generateDeterministicQrMatrix(code: string, size = 21): boolean[][] {
-  const safeCode = (code || "DERMAVANT").trim() || "DERMAVANT";
+  const safeCode = (code || "AETHERIS HEALTH").trim() || "AETHERIS HEALTH";
   const matrix: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
   const reserved: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
 

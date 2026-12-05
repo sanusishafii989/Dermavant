@@ -1,5 +1,5 @@
 {
-  "name": "dermavant",
+  "name": "aetheris-health",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -44,6 +44,6 @@
     "tsx": "^4.21.0",
     "typescript": "5.8.2"
   },
-  "description": "Dermavant — Free Google Gemini-powered dermatology triage & digital healthcare ecosystem for GDG Yola DevFest 2026",
+  "description": "Aetheris Health — Free Google Gemini-powered dermatology triage & digital healthcare ecosystem for Aetheris Health Ecosystem",
   "author": "Sanusi Shafii"
 }

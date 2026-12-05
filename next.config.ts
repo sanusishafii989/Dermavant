@@ -2,13 +2,19 @@ import type { NextConfig } from "next";
 import path from "path";
 
 const nextConfig: NextConfig = {
+  compress: true,
+  poweredByHeader: false,
   images: {
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",
         hostname: "img.clerk.com",
       },
     ],
+  },
+  experimental: {
+    optimizePackageImports: ["lucide-react", "three", "react-markdown"],
   },
   outputFileTracingRoot: path.join(__dirname),
   allowedDevOrigins: [
